@@ -23,7 +23,8 @@ public class Tasks {
     return db.sql("SELECT id, run_at, repeat_ms, channel, chat_id, prompt FROM tasks WHERE status='pending' AND run_at<=? ORDER BY run_at")
         .params(now).query((rs, i) -> {
           long repeat = rs.getLong(3);
-          return new Task(rs.getLong(1), rs.getLong(2), rs.wasNull() ? null : repeat, rs.getString(4), rs.getString(5), rs.getString(6));
+          Long repeatMs = rs.wasNull() ? null : repeat; // must be asked right after reading the column
+          return new Task(rs.getLong(1), rs.getLong(2), repeatMs, rs.getString(4), rs.getString(5), rs.getString(6));
         }).list();
   }
 

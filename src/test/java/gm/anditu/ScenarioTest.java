@@ -74,7 +74,7 @@ class ScenarioTest {
 
   @Test
   void reminderCanBeSentToAnotherChannelOnRequest() {
-    agent.ask(owner("whatsapp", "2200000001", "DO: +5m :: call mum @telegram"));
+    agent.ask(owner("whatsapp", "2200000001", "DO: +5m @telegram :: call mum"));
     Tasks.Task t = task("call mum").orElseThrow();
     assertThat(t.channel()).isEqualTo("telegram");
     assertThat(t.chatId()).isEqualTo("555");
