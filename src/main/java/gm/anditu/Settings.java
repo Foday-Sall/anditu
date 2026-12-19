@@ -24,4 +24,11 @@ public record Settings(
     @DefaultValue("") String telegramToken,
     List<String> ownerWhatsapp,
     List<String> ownerTelegram,
-    List<String> guests) {}
+    List<String> guests) {
+  // Spring leaves unset lists null; every reader wants an empty list.
+  public Settings {
+    ownerWhatsapp = ownerWhatsapp == null ? List.of() : ownerWhatsapp;
+    ownerTelegram = ownerTelegram == null ? List.of() : ownerTelegram;
+    guests = guests == null ? List.of() : guests;
+  }
+}
