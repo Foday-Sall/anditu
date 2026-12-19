@@ -1,0 +1,19 @@
+# GOWA: the WhatsApp Web bridge. It posts every message to Anditu (signed with HMAC-SHA256).
+# Pair it with a code (no QR): bash scripts/pair.sh
+services:
+  gowa:
+    image: aldinokemal2104/go-whatsapp-web-multidevice:latest
+    container_name: anditu-gowa
+    restart: unless-stopped
+    command: >-
+      rest
+      --webhook=http://host.docker.internal:8088/webhook/whatsapp
+      --webhook-events=message
+      --webhook-secret=${ANDITU_WEBHOOK_SECRET}
+      --basic-auth=${ANDITU_GOWA_USER}:${ANDITU_GOWA_PASS}
+    ports:
+      - "127.0.0.1:3011:3000"
+    volumes:
+      - ./data/whatsapp:/app/storages # deleting this un-pairs the phone
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

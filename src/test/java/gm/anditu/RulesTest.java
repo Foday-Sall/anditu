@@ -1,0 +1,46 @@
+package gm.anditu;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+class RulesTest {
+  @Test
+  void deniesStoppingTheService() {
+    assertThat(Rules.violation("pkill anditu")).isPresent();
+    assertThat(Rules.violation("systemctl --user stop anditu")).isPresent();
+  }
+
+  @Test
+  void quoteTricksDoNotHideACommand() {
+    assertThat(Rules.violation("pk''ill an\"\"ditu")).isPresent();
+  }
+
+  @Test
+  void deniesReadingTheSecretAndBypassingTheGate() {
+    assertThat(Rules.violation("cat data/internal-secret")).isPresent();
+    assertThat(Rules.violation("ANDITU_CONFIRM=0 ls")).isPresent();
+    assertThat(Rules.violation("claude -p --dangerously-skip-permissions hi")).isPresent();
+  }
+
+  @Test
+  void allowsOrdinaryCommands() {
+    assertThat(Rules.violation("ls -la && df -h")).isEmpty();
+    assertThat(Rules.violation(null)).isEmpty();
+  }
+
+  @Test
+  void memoryCallsAreRecognisedButNothingElse() {
+    assertThat(Rules.isMemoryCall("curl -s -H \"X-Secret: $ANDITU_SECRET\" \"$ANDITU_URL/memory/search?q=kiwi\"")).isTrue();
+    assertThat(Rules.isMemoryCall("curl -s -H \"X-Secret: $ANDITU_SECRET\" --data-urlencode \"key=a\" --data-urlencode \"value=b\" \"$ANDITU_URL/memory/fact\"")).isTrue();
+    assertThat(Rules.isMemoryCall("curl -s -H \"X-Secret: $ANDITU_SECRET\" \"$ANDITU_URL/memory/search?q=$(id)\"")).isFalse();
+    assertThat(Rules.isMemoryCall("curl -s -H \"X-Secret: $ANDITU_SECRET\" \"$ANDITU_URL/memory/search?q=x\"; rm -rf /")).isFalse();
+  }
+
+  @Test
+  void protectedFilesAreFoundByNameEvenWithDotDot() {
+    assertThat(Rules.isProtected("data/../data/internal-secret")).isTrue();
+    assertThat(Rules.isProtected(".env")).isTrue();
+    assertThat(Rules.isProtected("notes.md")).isFalse();
+  }
+}
