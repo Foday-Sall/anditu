@@ -23,14 +23,18 @@ Telegram (long poll) ------/        |                 \-- claude -p (each guest:
 - **Safety in code, not in the prompt.** Every Bash command and file edit asks you "yes or no" on your phone first
   and fails closed; some commands are denied outright (`Rules.java`); secrets and your numbers are stripped from
   every outgoing message (`Guard.java`); contacts get a Claude with no tools at all.
-- **Crash-safe.** A message is saved to the queue before work starts and replayed after a restart.
+- **Crash-safe.** A message is saved to the queue before work starts and replayed after a restart, in order.
+- **Your tools from chat.** The agent can search everything said on both channels, save facts, list and cancel
+  scheduled tasks, and message a contact for you (you approve each message). It hears what contacts wrote since
+  your last message. Send `/new` to start a fresh session; messages and facts stay.
+- **Light on a small VPS.** At most `ANDITU_MAX_LIVE` claude processes stay warm (default 3, about 200 MB each).
 
 ## Run it
 
 ```bash
 cp .env.example .env            # fill in the owner ids, Telegram token, webhook secret, GOWA password
 docker compose up -d            # WhatsApp bridge
-bash scripts/pair.sh 2207xxxxxxx   # prints a pairing code, no QR
+bash scripts/pair.sh 2207xxxxxxx   # prints a pairing code, no QR (a spare SIM lets you chat on WhatsApp too)
 java -jar anditu.jar            # or: mvn spring-boot:run
 ```
 
@@ -39,8 +43,8 @@ For a service, copy the jar to `/opt/anditu/anditu.jar` and use `deploy/anditu.s
 
 ## Test
 
-`mvn verify` runs unit tests, scenario tests (scheduling, channel routing, crash recovery, search) and an app
-test against a fake `claude`.
+`mvn verify` runs unit tests and app tests against a fake `claude`: scheduling, channel routing, turn order, crash
+recovery, search, the owner's tools and the process cap.
 
 ## Layout
 

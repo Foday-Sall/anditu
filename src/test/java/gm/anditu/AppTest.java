@@ -113,7 +113,7 @@ class AppTest {
 
   @Test
   void ownerYesApproves() throws Exception {
-    Inbound owner = new Inbound("cli", "local", "owner", "owner", true, "yes");
+    Inbound owner = new Inbound("cli", "local", "owner", "owner", true, "Yes."); // phone keyboards add capitals and dots
     approvals.begin("owner", owner);
     CompletableFuture<Boolean> asked = CompletableFuture.supplyAsync(() -> approvals.ask("owner", "Bash: ls"));
     for (int i = 0; i < 15 && !approvals.answer(owner); i++) Thread.sleep(50);

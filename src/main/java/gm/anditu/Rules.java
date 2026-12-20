@@ -27,9 +27,13 @@ public final class Rules {
 
   private static final Set<String> PROTECTED = Set.of(".env", "internal-secret", "pretool.sh", "claude-settings.json", "application.properties");
 
-  /** The one command shape the agent may run without asking: its own memory API, no shell tricks inside the quotes. */
+  /**
+   * The command shapes the agent may run without asking: its own memory and task API, no shell tricks inside the
+   * quotes. /message/send is left out on purpose, so every message to a contact asks the owner first.
+   */
   private static final Pattern MEMORY_CALL = Pattern.compile(
-      "curl -s -H \"X-Secret: \\$ANDITU_SECRET\" (?:--data-urlencode \"[^\"$`\\\\]*\" )*\"\\$ANDITU_URL/memory/(?:search|fact)(?:\\?[^\"$`\\\\]*)?\"");
+      "curl -s -H \"X-Secret: \\$ANDITU_SECRET\" (?:--data-urlencode \"[^\"$`\\\\]*\" )*"
+          + "\"\\$ANDITU_URL/(?:memory/(?:search|fact)|tasks(?:/cancel)?)(?:\\?[^\"$`\\\\]*)?\"");
 
   private Rules() {}
 

@@ -43,7 +43,7 @@ class ScenarioTest {
     r.add("anditu.turn-seconds", () -> "5");
     r.add("anditu.owner-whatsapp", () -> "2200000001");
     r.add("anditu.owner-telegram", () -> "555");
-    r.add("anditu.guests", () -> "whatsapp:2200000009");
+    r.add("anditu.guests", () -> "whatsapp:+220 000-0009"); // written loosely on purpose: it must still match
   }
 
   @Autowired Agent agent;
@@ -107,11 +107,15 @@ class ScenarioTest {
   @Test
   void aRepeatingTaskMovesToItsNextSlot() {
     doNothing().when(telegram).send(any(), any());
-    tasks.add(System.currentTimeMillis() - 1000, 600_000L, "telegram", "555", "daily vitamins");
+    long runAt = System.currentTimeMillis() - 1000;
+    tasks.add(runAt, 600_000L, "telegram", "555", "daily vitamins");
     scheduler.tick();
     verify(telegram, timeout(5000)).send(eq("555"), contains("daily vitamins"));
-    Tasks.Task next = task("daily vitamins").orElseThrow();
-    assertThat(next.runAt()).isGreaterThan(System.currentTimeMillis());
+    assertThat(task("daily vitamins").orElseThrow().runAt()).isEqualTo(runAt + 600_000L); // same grid: no drift
+    long missed = System.currentTimeMillis() - 2_500_000; // four 10-minute slots missed while Anditu was down
+    tasks.add(missed, 600_000L, "telegram", "555", "stand up");
+    scheduler.tick();
+    assertThat(task("stand up").orElseThrow().runAt()).isEqualTo(missed + 3_000_000L); // runs once, then the next future slot
   }
 
   @Test
@@ -125,10 +129,12 @@ class ScenarioTest {
   }
 
   @Test
-  void searchFindsWordsAndSurvivesStrangeInput() {
+  void searchPrefersAllWordsThenAnyWordAndMatchesPrefixes() {
     memory.log("telegram", "555", "Boss", "owner", "in", "banana smoothie recipe");
-    assertThat(memory.search("banana smoothie", 5)).hasSize(1);
-    assertThat(memory.search("banana zebra", 5)).isEmpty(); // every word must match
+    memory.log("telegram", "555", "Boss", "owner", "in", "banana bread");
+    assertThat(memory.search("banana smoothie", 5)).hasSize(1); // a row has every word, so no fallback
+    assertThat(memory.search("smoothie zebra", 5)).hasSize(1); // no row has both: any word counts
+    assertThat(memory.search("smoo", 5)).hasSize(1); // words match as prefixes
     assertThat(memory.search("\"OR (* NEAR AND", 5)).isNotNull(); // FTS syntax in user text must not throw
     assertThat(memory.search("   ", 5)).isEmpty();
   }

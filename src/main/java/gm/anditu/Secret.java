@@ -22,12 +22,13 @@ public class Secret {
     if (!Files.exists(file)) {
       byte[] b = new byte[32];
       new SecureRandom().nextBytes(b);
-      Files.writeString(file, HexFormat.of().formatHex(b));
       try {
-        Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
-      } catch (UnsupportedOperationException ignored) {
-        // non-POSIX filesystem
+        // owner-only from the moment it exists, never world-readable even briefly
+        Files.createFile(file, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+      } catch (UnsupportedOperationException nonPosix) {
+        Files.createFile(file);
       }
+      Files.writeString(file, HexFormat.of().formatHex(b));
     }
     value = Files.readString(file).strip();
   }

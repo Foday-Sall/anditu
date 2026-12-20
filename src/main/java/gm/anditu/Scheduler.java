@@ -18,9 +18,10 @@ class Scheduler {
   void tick() {
     long now = System.currentTimeMillis();
     for (Tasks.Task t : tasks.due(now)) {
-      tasks.advance(t, now);
+      // queue first, then move the task on: the dedupe key makes a crash between the two harmless
       agent.submit(new Inbound(t.channel(), t.chatId(), "scheduler", "scheduler", true, "[scheduled task] " + t.prompt()),
           "task:" + t.id() + ":" + t.runAt());
+      tasks.advance(t, now);
     }
   }
 }

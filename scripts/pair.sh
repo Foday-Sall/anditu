@@ -4,8 +4,9 @@
 #   bash scripts/pair.sh                # interactive: asks for the number
 #   bash scripts/pair.sh 221771234567   # direct
 #
-# The number you enter is the WhatsApp account the agent will run on
-# (any number works — your main one or a spare SIM). You'll get an 8-char
+# The number you enter is the WhatsApp account the agent will run on.
+# Your main number: contacts get answered, you talk to Anditu on Telegram
+# (your own messages are ignored). A spare SIM: you can talk to it on WhatsApp too. You'll get an 8-char
 # code; type it into the WhatsApp app on that phone:
 #   Settings → Linked Devices → Link a Device → Link with phone number.
 set -u

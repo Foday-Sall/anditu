@@ -1,6 +1,9 @@
 package gm.anditu;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -8,22 +11,29 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Local endpoints for the agent's own tools. Everything except /health needs the internal secret. */
 @RestController
 class Api {
+  private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEE d MMM HH:mm");
   private final Secret secret;
   private final Memory memory;
   private final Approvals approvals;
   private final Agent agent;
+  private final Tasks tasks;
+  private final ZoneId zone;
 
-  Api(Secret secret, Memory memory, Approvals approvals, Agent agent) {
+  Api(Secret secret, Memory memory, Approvals approvals, Agent agent, Tasks tasks, Settings s) {
     this.secret = secret;
     this.memory = memory;
     this.approvals = approvals;
     this.agent = agent;
+    this.tasks = tasks;
+    this.zone = ZoneId.of(s.tz());
   }
 
   @GetMapping("/health")
@@ -31,11 +41,12 @@ class Api {
     return "ok";
   }
 
-  @GetMapping("/memory/search")
+  /** GET, or a form POST so curl --data-urlencode copes with spaces and any language. */
+  @RequestMapping(path = "/memory/search", method = {RequestMethod.GET, RequestMethod.POST})
   String search(@RequestHeader(value = "X-Secret", required = false) String sec, @RequestParam String q,
       @RequestParam(defaultValue = "10") int limit) {
     secret.check(sec);
-    List<Memory.Hit> hits = memory.search(q, Math.min(limit, 50));
+    List<Memory.Hit> hits = memory.search(q, Math.clamp(limit, 1, 50));
     if (hits.isEmpty()) return "no matches";
     return hits.stream().map(h -> h.ts() + " [" + h.channel() + "] " + h.sender() + ": " + h.text()).collect(Collectors.joining("\n"));
   }
@@ -43,8 +54,38 @@ class Api {
   @PostMapping("/memory/fact")
   String fact(@RequestHeader(value = "X-Secret", required = false) String sec, @RequestParam String key, @RequestParam String value) {
     secret.check(sec);
+    if (key.length() > 100 || value.length() > 500) return "not saved: keep a fact under 500 characters";
     memory.setFact(key, value);
     return "saved";
+  }
+
+  @GetMapping("/tasks")
+  String tasks(@RequestHeader(value = "X-Secret", required = false) String sec) {
+    secret.check(sec);
+    List<Tasks.Task> all = tasks.pending();
+    if (all.isEmpty()) return "no scheduled tasks";
+    return all.stream().map(t -> t.id() + ": " + WHEN.format(Instant.ofEpochMilli(t.runAt()).atZone(zone))
+        + (t.repeatMs() == null ? "" : " (every " + t.repeatMs() / 60_000 + " min)") + " @" + t.channel() + " :: " + t.prompt())
+        .collect(Collectors.joining("\n"));
+  }
+
+  @PostMapping("/tasks/cancel")
+  String cancel(@RequestHeader(value = "X-Secret", required = false) String sec, @RequestParam long id) {
+    secret.check(sec);
+    return tasks.cancel(id) ? "cancelled" : "no pending task " + id;
+  }
+
+  /** The gate never auto-allows this one: the owner says yes to every message that goes to a contact. */
+  @PostMapping("/message/send")
+  String send(@RequestHeader(value = "X-Secret", required = false) String sec, @RequestParam String channel,
+      @RequestParam String to, @RequestParam String text) {
+    secret.check(sec);
+    try {
+      agent.sendTo(channel.strip().toLowerCase(), to, text);
+      return "sent";
+    } catch (RuntimeException e) {
+      return "not sent: " + e.getMessage();
+    }
   }
 
   @PostMapping("/internal/say")

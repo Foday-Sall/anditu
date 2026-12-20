@@ -6,24 +6,29 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-/** The pipeline: durable queue, one turn at a time per chat, memory log, schedule markers, guard, reply. */
+/** The pipeline: durable queue, one turn at a time per chat in arrival order, memory log, schedule markers, guard, reply. */
 @Component
 public class Agent {
   private static final Logger log = LoggerFactory.getLogger(Agent.class);
   private static final Pattern SCHEDULE = Pattern.compile("(?m)^SCHEDULE:\\s*(.+?)\\s*(?:@(\\w+)\\s*)?::\\s*(.+)$");
   private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("EEE HH:mm");
+  private static final Executor VIRTUAL = Executors.newVirtualThreadPerTaskExecutor();
 
   private final Memory memory;
   private final Claude claude;
@@ -34,7 +39,8 @@ public class Agent {
   private final Access access;
   private final Settings s;
   private final Map<String, Channel> channels;
-  private final Map<String, ReentrantLock> locks = new ConcurrentHashMap<>();
+  private final List<String> hidden;
+  private final Map<String, CompletableFuture<?>> tails = new ConcurrentHashMap<>();
 
   public Agent(Memory memory, Claude claude, Approvals approvals, Tasks tasks, Queue queue, Secret secret, Access access,
       Settings s, List<Channel> channels) {
@@ -47,62 +53,77 @@ public class Agent {
     this.access = access;
     this.s = s;
     this.channels = channels.stream().collect(Collectors.toMap(Channel::name, Function.identity()));
+    this.hidden = Stream.concat(access.ownerIds().stream(), Stream.of(secret.value())).toList();
   }
 
   /** Entry for chat channels: answer a waiting yes/no, else save to the queue and work in the background. */
   public void submit(Inbound in, String dedupe) {
     if (approvals.answer(in)) return;
     long id = queue.add(dedupe, in.toJson().toString());
-    if (id < 0) return;
-    Thread.startVirtualThread(() -> deliver(id, in));
+    if (id >= 0) inOrder(in.chatKey(), () -> deliver(id, in));
   }
 
   /** Runs one message and waits for the reply (used by the local /internal/say endpoint). */
   public String ask(Inbound in) {
-    ReentrantLock lock = locks.computeIfAbsent(in.chatKey(), k -> new ReentrantLock(true)); // fair: first come, first served
-    lock.lock();
-    try {
-      return turn(in);
-    } finally {
-      lock.unlock();
-    }
+    if (approvals.answer(in)) return "ok";
+    return inOrder(in.chatKey(), () -> turn(in)).join();
   }
 
-  /** Messages that were saved but not answered before a crash or restart are picked up again. */
+  /** The owner's agent messages a contact. The gate already got the owner's yes for this exact command. */
+  public void sendTo(String channel, String to, String text) {
+    Channel c = channels.get(channel);
+    String id = Access.clean(to);
+    if (c == null || c instanceof Cli || id.isEmpty()) throw new IllegalArgumentException("unknown channel or number");
+    String safe = Guard.redact(text, List.of(secret.value()));
+    c.send(id, safe);
+    memory.log(channel, id, "anditu", "agent", "out", safe);
+  }
+
+  /** Messages that were saved but not answered before a crash or restart are picked up again, in order. */
   @EventListener(ApplicationReadyEvent.class)
   void recover() {
-    queue.prune();
     for (Queue.Row row : queue.pending()) {
       try {
         Inbound in = Inbound.from(Web.JSON.readTree(row.payload()));
-        Thread.startVirtualThread(() -> deliver(row.id(), in));
+        inOrder(in.chatKey(), () -> deliver(row.id(), in));
       } catch (IOException e) {
         queue.done(row.id());
       }
     }
   }
 
-  private void deliver(long id, Inbound in) {
+  /** Each chat's work is chained: one turn at a time, in arrival order, and a failed turn never blocks the next. */
+  @SuppressWarnings("unchecked")
+  private <T> CompletableFuture<T> inOrder(String chatKey, Supplier<T> work) {
+    return (CompletableFuture<T>) tails.compute(chatKey, (k, tail) ->
+        (tail == null ? CompletableFuture.completedFuture(null) : tail).handleAsync((r, e) -> work.get(), VIRTUAL));
+  }
+
+  private Void deliver(long id, Inbound in) {
     try {
-      send(in.channel(), in.chatId(), ask(in));
+      send(in.channel(), in.chatId(), turn(in));
     } catch (RuntimeException e) {
       log.error("turn failed: {}", e.toString());
+      if (in.owner()) send(in.channel(), in.chatId(), "Anditu hit an error (" + e.getClass().getSimpleName() + "). Please try again.");
     } finally {
       queue.done(id);
     }
+    return null;
   }
 
   private String turn(Inbound in) {
+    if (in.owner() && "/new".equalsIgnoreCase(in.text().strip())) {
+      claude.reset(in.chatKey());
+      return "Fresh session started. Long-term memory (messages and facts) is kept.";
+    }
+    String news = in.owner() && !"scheduler".equals(in.senderId()) ? memory.contactNews() : "";
     memory.log(in.channel(), in.chatId(), in.name(), in.owner() ? "owner" : "guest", "in", in.text());
     approvals.begin(in.chatKey(), in);
     String who = in.owner() ? "" : " from " + in.name();
     String tag = "[" + in.channel() + " " + STAMP.format(Instant.now().atZone(ZoneId.of(s.tz()))) + who + "] ";
-    Claude.Result r = claude.run(in.chatKey(), in.owner(), tag + in.text());
+    Claude.Result r = claude.run(in.chatKey(), in.owner(), news + tag + in.text());
     String text = r.error() != null ? "Error: " + r.error() : r.text();
-    text = in.owner() ? schedule(text, in) : SCHEDULE.matcher(text).replaceAll("").strip();
-    List<String> hidden = new java.util.ArrayList<>(access.ownerIds());
-    hidden.add(secret.value());
-    text = Guard.redact(text, hidden);
+    text = Guard.redact(in.owner() ? schedule(text, in) : SCHEDULE.matcher(text).replaceAll("").strip(), hidden);
     memory.log(in.channel(), in.chatId(), "anditu", "agent", "out", text);
     return text.isBlank() ? "(no reply)" : text;
   }
@@ -114,7 +135,7 @@ public class Agent {
     ZoneId zone = ZoneId.of(s.tz());
     while (m.find()) {
       String channel = m.group(2) == null ? in.channel() : m.group(2).toLowerCase();
-      String chatId = channel.equals(in.channel()) ? in.chatId() : ownerChat(channel);
+      String chatId = channel.equals(in.channel()) ? in.chatId() : access.ownerChat(channel);
       var when = When.parse(m.group(1), zone, System.currentTimeMillis());
       if (when.isEmpty() || chatId == null || !channels.containsKey(channel)) {
         notes.append("\n(could not schedule: ").append(m.group(1)).append(')');
@@ -124,11 +145,6 @@ public class Agent {
       notes.append("\nScheduled ").append(when.get().label()).append(" -> ").append(channel);
     }
     return SCHEDULE.matcher(text).replaceAll("").strip() + notes;
-  }
-
-  private String ownerChat(String channel) {
-    List<String> ids = "whatsapp".equals(channel) ? s.ownerWhatsapp() : "telegram".equals(channel) ? s.ownerTelegram() : List.of();
-    return ids.isEmpty() ? null : ids.get(0);
   }
 
   private void send(String channel, String chatId, String text) {

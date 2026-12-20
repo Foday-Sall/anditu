@@ -14,6 +14,7 @@ public record Settings(
     @DefaultValue("40") int maxTurns,
     @DefaultValue("600") int turnSeconds,
     @DefaultValue("1800") int idleSeconds,
+    @DefaultValue("3") int maxLive,
     @DefaultValue("120") int approvalSeconds,
     @DefaultValue("UTC") String tz,
     @DefaultValue("http://127.0.0.1:3011") String gowaUrl,

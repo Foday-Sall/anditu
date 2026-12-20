@@ -6,7 +6,8 @@ After=network-online.target
 User=ubuntu
 WorkingDirectory=/opt/anditu
 EnvironmentFile=/opt/anditu/.env
-ExecStart=/usr/bin/java -Xmx256m -jar /opt/anditu/anditu.jar
+# small-VPS flags: serial GC and the quick JIT use less RAM; on out-of-memory it exits so systemd restarts it
+ExecStart=/usr/bin/java -Xmx256m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -jar /opt/anditu/anditu.jar
 Restart=always
 RestartSec=3
 

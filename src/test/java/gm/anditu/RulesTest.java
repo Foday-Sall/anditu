@@ -38,6 +38,16 @@ class RulesTest {
   }
 
   @Test
+  void taskCallsRunWithoutAskingButMessagesToContactsAlwaysAsk() {
+    String head = "curl -s -H \"X-Secret: $ANDITU_SECRET\" ";
+    assertThat(Rules.isMemoryCall(head + "\"$ANDITU_URL/tasks\"")).isTrue();
+    assertThat(Rules.isMemoryCall(head + "--data-urlencode \"id=3\" \"$ANDITU_URL/tasks/cancel\"")).isTrue();
+    assertThat(Rules.isMemoryCall(head + "--data-urlencode \"q=two words\" \"$ANDITU_URL/memory/search\"")).isTrue();
+    assertThat(Rules.isMemoryCall(head + "--data-urlencode \"to=2201\" --data-urlencode \"text=hi\" \"$ANDITU_URL/message/send\"")).isFalse();
+    assertThat(Rules.isMemoryCall(head + "\"$ANDITU_URL/tasksx\"")).isFalse();
+  }
+
+  @Test
   void protectedFilesAreFoundByNameEvenWithDotDot() {
     assertThat(Rules.isProtected("data/../data/internal-secret")).isTrue();
     assertThat(Rules.isProtected(".env")).isTrue();

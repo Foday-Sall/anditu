@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,7 +23,7 @@ import org.springframework.stereotype.Component;
 public class Claude {
   public record Result(String text, String error) {}
 
-  private static final String ADMIN_TOOLS = "Read,Edit,Write,Bash,Glob,Grep,WebFetch,WebSearch";
+  private static final String ADMIN_TOOLS = "Read,Edit,Write,Bash,Glob,Grep,WebFetch,WebSearch,TodoWrite";
   private static final String GUEST_DENY = "Bash,Edit,Write,NotebookEdit,Read,Glob,Grep,WebFetch,WebSearch,Task,mcp__*";
   private static final String DENIED = "Read(.env),Read(**/.env),Read(**/.env.*),Edit(.env),Edit(**/.env),Write(.env),Write(**/.env),"
       + "Read(~/.claude.json),Read(~/.ssh/**),Read(**/.git-credentials*)";
@@ -58,36 +59,59 @@ public class Claude {
     Files.writeString(settingsFile, root.toString());
   }
 
-  /** Runs one turn. Callers hold the per-chat lock, so turns of one chat never overlap. */
+  /** Runs one turn. Agent chains the turns of a chat, so only the reaper and the cap compete here, via compute. */
   public Result run(String chatKey, boolean owner, String prompt) {
-    for (int attempt = 0; attempt < 2; attempt++) {
-      Live l = live.get(chatKey);
-      if (l == null || !l.alive() || l.owner != owner) {
-        if (l != null) l.kill();
-        l = spawn(chatKey, owner);
-        live.put(chatKey, l);
-      }
+    for (int attempt = 0; attempt < 3; attempt++) {
+      // a process can die for many reasons, so the saved session is only blamed once it died twice
+      if (attempt == 2) memory.dropSession(chatKey);
+      Live l = live.compute(chatKey, (k, old) -> old != null && old.alive() ? old.claim() : start(k, owner, old));
+      makeRoom(chatKey);
       Result r = l.turn(prompt, s.turnSeconds());
       if (r != null) {
-        if (r.error() == null) memory.saveSession(chatKey, l.sessionId);
+        memory.saveSession(chatKey, l.sessionId); // an error result still leaves a good session behind
         return r;
       }
-      // the process died mid-turn: forget the session id (a stale one can cause this) and start fresh once
-      live.remove(chatKey);
+      live.remove(chatKey, l);
       l.kill();
-      memory.dropSession(chatKey);
     }
-    return new Result("", "claude failed twice, try again");
+    return new Result("", "claude failed three times, try again");
+  }
+
+  /** "/new": stops the process and forgets the session. Messages and facts stay. */
+  public void reset(String chatKey) {
+    Live l = live.remove(chatKey);
+    if (l != null) l.kill();
+    memory.dropSession(chatKey);
+  }
+
+  int running() {
+    return live.size();
   }
 
   @Scheduled(fixedDelay = 60_000)
   void reapIdle() {
     long cutoff = System.currentTimeMillis() - s.idleSeconds() * 1000L;
-    live.values().removeIf(l -> {
-      boolean idle = !l.alive() || l.lastUsed < cutoff;
-      if (idle) l.kill();
-      return idle;
-    });
+    for (String key : live.keySet()) live.computeIfPresent(key, (k, l) -> l.busy || (l.alive() && l.lastUsed >= cutoff) ? l : stop(l));
+  }
+
+  /** A claude process holds about 200 MB: past the cap the least recently used idle one stops, guests before the owner. */
+  private void makeRoom(String keep) {
+    while (live.size() > s.maxLive()) {
+      var idle = live.entrySet().stream().filter(e -> !e.getKey().equals(keep) && !e.getValue().busy)
+          .min(Comparator.comparing((Map.Entry<String, Live> e) -> e.getKey().equals("owner")).thenComparingLong(e -> e.getValue().lastUsed));
+      if (idle.isEmpty()) return;
+      live.computeIfPresent(idle.get().getKey(), (k, l) -> l.busy ? l : stop(l));
+    }
+  }
+
+  private static Live stop(Live l) {
+    l.kill();
+    return null;
+  }
+
+  private Live start(String chatKey, boolean owner, Live old) {
+    if (old != null) old.kill();
+    return spawn(chatKey, owner).claim();
   }
 
   private Live spawn(String chatKey, boolean owner) {
@@ -98,7 +122,7 @@ public class Claude {
     Optional<String> resume = memory.sessionId(chatKey);
     String id = resume.orElseGet(() -> UUID.randomUUID().toString());
     cmd.addAll(List.of(resume.isPresent() ? "--resume" : "--session-id", id));
-    cmd.addAll(List.of("--append-system-prompt", context.build(owner)));
+    cmd.addAll(List.of("--append-system-prompt", context.build(owner, resume.isEmpty())));
 
     ProcessBuilder pb = new ProcessBuilder(cmd).directory(work.toFile()).redirectError(ProcessBuilder.Redirect.INHERIT);
     Map<String, String> env = pb.environment();
@@ -118,7 +142,7 @@ public class Claude {
       for (String k : List.of("GH_TOKEN", "GITHUB_TOKEN")) if (sys.containsKey(k)) env.put(k, sys.get(k));
     }
     try {
-      return new Live(pb.start(), owner, id);
+      return new Live(pb.start(), id);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }

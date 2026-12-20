@@ -2,6 +2,7 @@ package gm.anditu;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -16,6 +17,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class Approvals {
   private static final Logger log = LoggerFactory.getLogger(Approvals.class);
+  private static final Set<String> YES = Set.of("y", "yes", "yeah", "yep", "ok", "okay", "sure", "approve", "allow", "goahead", "doit");
+  private static final Set<String> NO = Set.of("n", "no", "nope", "deny", "cancel", "stop", "dont");
   private final Map<String, Channel> channels;
   private final Settings s;
   private final Map<String, Inbound> current = new ConcurrentHashMap<>();
@@ -54,9 +57,10 @@ public class Approvals {
   public boolean answer(Inbound in) {
     CompletableFuture<Boolean> waiting = pending;
     if (waiting == null || !in.owner()) return false;
-    String t = in.text().strip().toLowerCase();
-    boolean yes = t.matches("y|yes|ok|approve");
-    if (!yes && !t.matches("n|no|deny|cancel")) return false;
+    // phone keyboards add capitals, dots and emoji: "Yes." and "ok 👍" are answers too
+    String t = in.text().toLowerCase().replaceAll("[^a-z]", "");
+    boolean yes = YES.contains(t);
+    if (!yes && !NO.contains(t)) return false;
     waiting.complete(yes);
     return true;
   }

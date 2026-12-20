@@ -14,16 +14,15 @@ import java.util.concurrent.TimeUnit;
 
 /** One running `claude` process: writes user turns to stdin, collects result events from stdout. */
 final class Live {
-  final boolean owner;
   volatile String sessionId;
   volatile long lastUsed = System.currentTimeMillis();
+  volatile boolean busy;
   private final Process process;
   private final BufferedWriter in;
   private final BlockingQueue<Optional<JsonNode>> results = new LinkedBlockingQueue<>();
 
-  Live(Process process, boolean owner, String sessionId) {
+  Live(Process process, String sessionId) {
     this.process = process;
-    this.owner = owner;
     this.sessionId = sessionId;
     this.in = new BufferedWriter(new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
     Thread.startVirtualThread(this::readEvents);
@@ -33,9 +32,15 @@ final class Live {
     return process.isAlive();
   }
 
+  /** Taken by a turn: the idle reaper and the process cap leave it alone until the turn ends. */
+  Live claim() {
+    busy = true;
+    lastUsed = System.currentTimeMillis();
+    return this;
+  }
+
   /** null means the process died before answering. */
   Claude.Result turn(String prompt, int seconds) {
-    lastUsed = System.currentTimeMillis();
     var msg = Web.JSON.createObjectNode().put("type", "user");
     msg.putObject("message").put("role", "user").put("content", prompt);
     try {
@@ -57,6 +62,9 @@ final class Live {
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       return null;
+    } finally {
+      lastUsed = System.currentTimeMillis();
+      busy = false;
     }
   }
 
