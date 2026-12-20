@@ -3,7 +3,7 @@
 A personal AI agent that lives on your VPS, powered by Claude Code. Talk to it on **WhatsApp** or **Telegram**;
 it does the work itself (install things, edit files, run commands, search the web), remembers everything across
 both channels, and can answer your contacts on your behalf. Written in Java 21 and Spring Boot, shipped as one
-native binary.
+jar.
 
 *Anditu* is from Fula, the stem of the verb "to remember".
 
@@ -31,16 +31,16 @@ Telegram (long poll) ------/        |                 \-- claude -p (each guest:
 cp .env.example .env            # fill in the owner ids, Telegram token, webhook secret, GOWA password
 docker compose up -d            # WhatsApp bridge
 bash scripts/pair.sh 2207xxxxxxx   # prints a pairing code, no QR
-./anditu                         # or: mvn spring-boot:run
+java -jar anditu.jar            # or: mvn spring-boot:run
 ```
 
-Get the binary from the latest GitHub Actions run (`anditu-linux-x64` or `anditu-linux-arm64`), copy it to the
-VPS and use `deploy/anditu.service`. Build it yourself with `mvn -Pnative native:compile` (needs GraalVM 21).
+Get `anditu.jar` from the latest GitHub Actions run (artifact `anditu-jar`), copy it to `/opt/anditu` on the VPS
+(needs Java 21) and use `deploy/anditu.service`. Works on x86 and ARM alike.
 
 ## Test
 
-`mvn verify` runs unit tests and an app test against a fake `claude`. CI also builds the native binary on x64
-and arm64 and smoke-tests it (SQLite FTS5, the claude process, the secret gate) and prints its real RAM use.
+`mvn verify` runs unit tests, scenario tests (scheduling, channel routing, crash recovery, search) and an app
+test against a fake `claude`.
 
 ## Layout
 

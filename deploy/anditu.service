@@ -6,7 +6,7 @@ After=network-online.target
 User=ubuntu
 WorkingDirectory=/opt/anditu
 EnvironmentFile=/opt/anditu/.env
-ExecStart=/opt/anditu/anditu
+ExecStart=/usr/bin/java -Xmx256m -jar /opt/anditu/anditu.jar
 Restart=always
 RestartSec=3
 

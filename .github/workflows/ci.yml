@@ -2,7 +2,6 @@ name: ci
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 concurrency:
@@ -21,29 +20,7 @@ jobs:
           java-version: 21
           cache: maven
       - run: mvn -B -ntp verify
-
-  native:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
-    name: native binary (${{ matrix.arch }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, arch: x64 }
-          - { os: ubuntu-24.04-arm, arch: arm64 }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: graalvm/setup-graalvm@v1
-        with:
-          java-version: '21'
-          distribution: graalvm-community
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          cache: maven
-      - run: mvn -B -ntp -Pnative -DskipTests native:compile
-      - name: smoke test the native binary (SQLite FTS5, claude process, webhook gate, RAM)
-        run: bash .github/scripts/native-smoke.sh target/anditu
       - uses: actions/upload-artifact@v4
         with:
-          name: anditu-linux-${{ matrix.arch }}
-          path: target/anditu
+          name: anditu-jar
+          path: target/anditu.jar
