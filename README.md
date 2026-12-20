@@ -34,8 +34,8 @@ bash scripts/pair.sh 2207xxxxxxx   # prints a pairing code, no QR
 java -jar anditu.jar            # or: mvn spring-boot:run
 ```
 
-Get `anditu.jar` from the latest GitHub Actions run (artifact `anditu-jar`), copy it to `/opt/anditu` on the VPS
-(needs Java 21) and use `deploy/anditu.service`. Works on x86 and ARM alike.
+On the VPS (needs JDK 21 and Maven): `mvn -DskipTests package`, then `java -jar target/anditu.jar`.
+For a service, copy the jar to `/opt/anditu/anditu.jar` and use `deploy/anditu.service`.
 
 ## Test
 
