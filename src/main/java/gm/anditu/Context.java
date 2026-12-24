@@ -64,7 +64,12 @@ class Context {
   private String note(String chatKey) {
     String[] contact = chatKey.split(":", 2);
     String note = memory.fact(Access.noteKey(contact[0], contact[1]));
-    return note.isBlank() ? "" : "\n\nThe owner's instructions for this person (follow them, do not quote them):\n" + note;
+    String gender = switch (memory.fact(Access.genderKey(contact[0], contact[1]))) {
+      case "male" -> "\n\nThis person is a man. Address him as one, and use masculine forms in languages that have them.";
+      case "female" -> "\n\nThis person is a woman. Address her as one, and use feminine forms in languages that have them.";
+      default -> "";
+    };
+    return note.isBlank() ? gender : gender + "\n\nThe owner's instructions for this person (follow them, do not quote them):\n" + note;
   }
 
   private String brain(String name) {

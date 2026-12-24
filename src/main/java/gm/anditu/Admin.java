@@ -76,7 +76,8 @@ class Admin {
   Map<String, Object> state() {
     List<Map<String, String>> people = memory.contacts().entrySet().stream().map(e -> {
       String[] key = e.getKey().split(":", 3);
-      return Map.of("channel", key[1], "number", key[2], "note", e.getValue());
+      return Map.of("channel", key[1], "number", key[2], "note", e.getValue(),
+          "gender", memory.fact(Access.genderKey(key[1], key[2])));
     }).toList();
     return Map.of("owners", Map.of("whatsapp", access.owners("whatsapp"), "telegram", access.owners("telegram")),
         "people", people, "style", read("STYLE.md"), "about", read("USER.md"),
@@ -124,12 +125,14 @@ class Admin {
   void savePerson(@RequestBody JsonNode body) {
     String note = body.path("note").asText().strip();
     if (note.length() > 500) throw new IllegalArgumentException("Keep the instructions under 500 characters.");
-    write(body, note.isEmpty() ? DEFAULT_NOTE : note);
+    String gender = body.path("gender").asText();
+    if (!gender.isEmpty() && !gender.equals("male") && !gender.equals("female")) throw new IllegalArgumentException("Pick male or female.");
+    write(body, note.isEmpty() ? DEFAULT_NOTE : note, gender);
   }
 
   @PostMapping("/person/remove")
   void removePerson(@RequestBody JsonNode body) {
-    write(body, "");
+    write(body, "", "");
   }
 
   @PostMapping("/prompt")
@@ -143,10 +146,11 @@ class Admin {
     claude.restartIdle();
   }
 
-  private void write(JsonNode body, String note) {
+  private void write(JsonNode body, String note, String gender) {
     String app = app(body);
     String id = Access.clean(body.path("number").asText());
     if (id.isEmpty()) throw new IllegalArgumentException("Type a number or Telegram id.");
+    memory.setFact(Access.genderKey(app, id), gender);
     memory.setFact(Access.noteKey(app, id), note);
     claude.restartContact(app + ":" + id);
   }

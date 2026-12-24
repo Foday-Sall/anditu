@@ -75,6 +75,14 @@ dialog[open]{animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 dialog::backdrop{background:#0008}
 dialog .main{width:100%;margin-top:18px}
+.gender{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:0;padding:0;margin:16px 0 0}.gender legend{font-size:14px;font-weight:600;padding:0 0 6px}
+.gender label{margin:0;position:relative}.gender input{position:absolute;opacity:0}
+.gender span{display:grid;justify-items:center;padding-top:10px;height:138px;overflow:hidden;border:2px solid var(--line);border-radius:18px;background:light-dark(#f5f7f7,#34494a);cursor:pointer;transition:border-color .2s,background-color .2s}
+.gender .ico{width:96px;height:96px;order:-1;transition:transform .35s cubic-bezier(.3,1.3,.5,1);transform-origin:50% 100%;filter:saturate(.55)}
+.gender :checked+span{border-color:var(--teal);background:var(--tint)}.gender :checked+span .ico{transform:scale(1.07);filter:none}
+.gender :focus-visible+span{outline:3px solid var(--teal);outline-offset:2px}
+.tile .portrait{background:light-dark(#d5e8e4,#34494a);width:52px;height:52px;border-radius:16px;overflow:hidden}.tile .portrait+.ico{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px}
+#genderHint{margin:8px 0 0}
 .choice{display:flex;gap:4px;background:var(--bg);border-radius:99px;padding:4px;margin-top:14px}
 .choice label{flex:1;margin:0;text-align:center;position:relative}
 .choice input{position:absolute;opacity:0}

@@ -30,8 +30,8 @@ function showTab(name) {
   });
 }
 
-function item(channel, number, text, action) {
-  const picture = make('i', {className: 'tile', innerHTML: tag(number) + icon(channel)});
+function item(channel, number, text, action, gender) {
+  const picture = make('i', {className: 'tile', innerHTML: (gender ? portrait(gender, number) : tag(number)) + icon(channel)});
   return make('li', {}, make('button', {type: 'button', onclick: action}, picture,
     make('span', {}, make('b', {textContent: number}), make('small', {textContent: text}))));
 }
@@ -42,11 +42,20 @@ function edit(person) {
   $('remove').hidden = !person;
   if (person) {
     $('person').elements.channel.value = person.channel;
+    $('person').elements.gender.value = person.gender;
     $('number').value = person.number;
     $('note').value = person.note;
   }
+  showGender();
   $('sheet').showModal();
 }
+
+const GENDER_HINTS = {
+  male: 'Anditu will talk to him as a man, like "Good morning, sir".',
+  female: 'Anditu will talk to her as a woman, like "Good morning, madam".',
+  '': 'Pick one so Anditu uses the right words.'
+};
+const showGender = () => $('genderHint').textContent = GENDER_HINTS[$('person').elements.gender.value];
 
 function step(id, done, text) {
   $(id).classList.toggle('done', done);
@@ -86,7 +95,7 @@ async function load(first) {
   $('owners').replaceChildren(...owners.map(([channel, number]) => item(channel, number, 'Tap to remove', () => {
     if (confirm('Remove ' + number + ' as owner?')) run(() => api('/owner/remove', {channel, number}));
   })));
-  $('peopleList').replaceChildren(...s.people.map(p => item(p.channel, p.number, p.note, () => edit(p))));
+  $('peopleList').replaceChildren(...s.people.map(p => item(p.channel, p.number, p.note, () => edit(p), p.gender)));
   if (!s.people.length) $('peopleList').append(make('li', {className: 'empty asleep', innerHTML: anditu() + '<p>Nobody yet. Only you can text Anditu.</p>'}));
   if (!first) return;
   $('style').value = s.style;
@@ -105,7 +114,7 @@ async function run(action, message) {
 }
 
 const onSubmit = (id, action, message) => $(id).onsubmit = e => { e.preventDefault(); run(action, message); };
-const person = () => ({channel: $('person').elements.channel.value, number: $('number').value, note: $('note').value});
+const person = () => ({channel: $('person').elements.channel.value, gender: $('person').elements.gender.value, number: $('number').value, note: $('note').value});
 
 $('login').onsubmit = async e => {
   e.preventDefault();
@@ -125,6 +134,7 @@ onSubmit('tg', async () => { await api('/telegram', {token: $('token').value}); 
 onSubmit('person', async () => { await api('/person', person()); $('sheet').close(); }, 'Saved');
 onSubmit('promptForm', () => api('/prompt', {style: $('style').value, about: $('about').value}), 'Prompt saved');
 $('remove').onclick = () => run(async () => { await api('/person/remove', person()); $('sheet').close(); }, 'Removed');
+$('person').onchange = showGender;
 $('add').onclick = () => edit();
 $('close').onclick = () => $('sheet').close();
 $('pair').onclick = () => run(async () => {

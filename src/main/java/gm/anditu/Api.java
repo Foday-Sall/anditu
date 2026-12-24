@@ -102,6 +102,7 @@ class Api {
     if (!app.equals("whatsapp") && !app.equals("telegram") || id.isEmpty()) return "not saved: unknown channel or number";
     if (note.length() > 500) return "not saved: keep it under 500 characters";
     memory.setFact(Access.noteKey(app, id), note.strip());
+    if (note.isBlank()) memory.setFact(Access.genderKey(app, id), "");
     claude.restartContact(app + ":" + id);
     return note.isBlank() ? "removed" : "saved";
   }

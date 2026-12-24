@@ -8,6 +8,7 @@
 <link rel="icon" href="icons/anditu.svg">
 <link rel="stylesheet" href="app.css">
 <script src="icons.js" defer></script>
+<script src="portraits.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -26,6 +27,8 @@
   <radialGradient id="sea" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7fd0dc"/><stop offset="0.55" stop-color="#1f7f95"/><stop offset="1" stop-color="#0b3a4c"/></radialGradient>
   <radialGradient id="lit" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.6" stop-color="#ffd873"/><stop offset="1" stop-color="#f0a63a"/></radialGradient>
   <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0.3" stop-color="#ffc94d" stop-opacity=".55"/><stop offset="1" stop-color="#ffc94d" stop-opacity="0"/></radialGradient>
+  <radialGradient id="skin" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#b27a52"/><stop offset=".5" stop-color="#84502f"/><stop offset="1" stop-color="#4b2a18"/></radialGradient>
+  <linearGradient id="neck" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3f2213"/><stop offset=".6" stop-color="#7a4a2b"/><stop offset="1" stop-color="#6a3e23"/></linearGradient>
   <pattern id="mesh" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="#59666a"/><circle cx="1.500" cy="1.500" r="1" fill="#0c1213"/></pattern>
   <filter id="soft" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="1.200"/></filter>
 </defs></svg>
@@ -124,6 +127,12 @@
       <label><input type="radio" name="channel" value="whatsapp" checked><span data-icon="whatsapp">WhatsApp</span></label>
       <label><input type="radio" name="channel" value="telegram"><span data-icon="telegram">Telegram</span></label>
     </div>
+    <fieldset class="gender">
+      <legend>Who is it?</legend>
+      <label><input type="radio" name="gender" value="male"><span data-person="male">Male</span></label>
+      <label><input type="radio" name="gender" value="female"><span data-person="female">Female</span></label>
+    </fieldset>
+    <p class="soft" id="genderHint"></p>
     <label for="number">Number, or numeric Telegram id</label><input id="number" inputmode="tel" required>
     <label for="note">How to reply to them</label><textarea id="note" maxlength="500" placeholder="If she asks where I am, say I'm at work."></textarea>
     <button class="main">Save</button>

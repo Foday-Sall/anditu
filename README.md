@@ -49,7 +49,7 @@ Voice notes are transcribed on the VPS by `scripts/transcribe.py` (`pip install 
 
 ## Dashboard
 
-One page to pair WhatsApp and Telegram, choose who may text it, give instructions per person and edit the prompt.
+One page to pair WhatsApp and Telegram, choose who may text it, say if they are male or female, give instructions per person and edit the prompt.
 It only answers on the server itself, so reach it through an SSH tunnel from your computer:
 
 ```bash

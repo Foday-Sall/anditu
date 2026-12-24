@@ -51,6 +51,10 @@ public class Access {
     return "contact:" + channel + ":" + clean(rawId);
   }
 
+  static String genderKey(String channel, String rawId) {
+    return "gender:" + channel + ":" + clean(rawId);
+  }
+
   /** Owner ids from .env plus those paired on the dashboard. */
   Set<String> owners(String channel) {
     Set<String> out = new LinkedHashSet<>("whatsapp".equals(channel) ? ownerWhatsapp : "telegram".equals(channel) ? ownerTelegram : Set.of());
