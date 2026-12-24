@@ -51,7 +51,7 @@ class Media {
   }
 
   private Path download(String channel, Item item) throws IOException {
-    String name = item.fileName().replaceAll("[^A-Za-z0-9._-]", "_");
+    String name = item.fileName().replaceAll("[^A-Za-z0-9._-]|\\.\\.", "_");
     Path file = folder.resolve(UUID.randomUUID().toString().substring(0, 8) + "-" + name.substring(Math.max(0, name.length() - 60)));
     if ("telegram".equals(channel)) {
       var info = Web.JSON.readTree(Web.get(telegram.api("getFile") + "?file_id=" + item.ref(), 20));
