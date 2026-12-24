@@ -26,6 +26,7 @@ class Api {
   private final Agent agent;
   private final Tasks tasks;
   private final ZoneId zone;
+  private final boolean telegramOn;
   private final Claude claude;
 
   Api(Secret secret, Memory memory, Approvals approvals, Agent agent, Tasks tasks, Settings s, Claude claude) {
@@ -36,6 +37,7 @@ class Api {
     this.agent = agent;
     this.tasks = tasks;
     this.zone = ZoneId.of(s.tz());
+    this.telegramOn = s.telegramOn();
   }
 
   @GetMapping("/health")
@@ -100,6 +102,7 @@ class Api {
     String app = channel.strip().toLowerCase();
     String id = Access.clean(to);
     if (!app.equals("whatsapp") && !app.equals("telegram") || id.isEmpty()) return "not saved: unknown channel or number";
+    if (app.equals("telegram") && !telegramOn) return "not saved: Telegram is switched off";
     if (note.length() > 500) return "not saved: keep it under 500 characters";
     memory.setFact(Access.noteKey(app, id), note.strip());
     if (note.isBlank()) memory.setFact(Access.genderKey(app, id), "");

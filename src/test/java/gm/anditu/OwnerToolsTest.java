@@ -39,6 +39,7 @@ class OwnerToolsTest {
 
   @DynamicPropertySource
   static void props(DynamicPropertyRegistry r) {
+    r.add("anditu.telegram-on", () -> "true");
     r.add("anditu.data-dir", DIR::toString);
     r.add("anditu.brain-dir", () -> DIR.resolve("brain").toString());
     r.add("anditu.claude-bin", () -> Path.of("src/test/resources/fake-claude.sh").toAbsolutePath().toString());

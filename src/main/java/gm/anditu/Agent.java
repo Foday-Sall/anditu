@@ -55,7 +55,7 @@ public class Agent {
     this.secret = secret;
     this.access = access;
     this.s = s;
-    this.channels = channels.stream().collect(Collectors.toMap(Channel::name, Function.identity()));
+    this.channels = channels.stream().filter(c -> s.telegramOn() || c != telegram).collect(Collectors.toMap(Channel::name, Function.identity()));
     this.telegram = telegram;
   }
 
@@ -147,7 +147,8 @@ public class Agent {
 
   /** The chat to use on a channel: the same one, or the owner's chat on the other app. */
   private String chatOn(String channel, Inbound in) {
-    return channel.equals(in.channel()) ? in.chatId() : access.ownerChat(channel);
+    if (channel.equals(in.channel())) return in.chatId();
+    return channels.containsKey(channel) ? access.ownerChat(channel) : null;
   }
 
   /** Turns SCHEDULE lines into tasks. The answer goes to the channel named in the line, else where it was asked. */
@@ -176,7 +177,8 @@ public class Agent {
     if (chatId == null) {
       channel = in.channel();
       chatId = in.chatId();
-      text += "\n(I don't have your " + reply.channel() + " id, so I answered here)";
+      text += channels.containsKey(reply.channel()) ? "\n(I don't have your " + reply.channel() + " id, so I answered here)"
+          : "\n(" + reply.channel() + " is switched off, so I answered here)";
     } else if (!channel.equals(in.channel())) {
       send(in.channel(), in.chatId(), "Sent to " + channel + ".");
     }

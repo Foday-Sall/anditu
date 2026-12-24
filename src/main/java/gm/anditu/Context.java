@@ -50,7 +50,8 @@ class Context {
 
   /** fresh: a new session gets the latest messages too; a resumed one already holds the conversation. */
   String build(String chatKey, boolean owner, boolean fresh) {
-    StringBuilder sb = new StringBuilder(owner ? OWNER : GUEST).append(brain("STYLE.md"));
+    StringBuilder sb = new StringBuilder(owner ? OWNER : GUEST)
+        .append(!owner || s.telegramOn() ? "" : "Telegram is switched off: never offer it, use WhatsApp only.\n").append(brain("STYLE.md"));
     if (!owner) return sb.append(note(chatKey)).toString();
     sb.append(brain("USER.md")).append(brain("MEMORY.md")).append("\n\nFacts:");
     memory.facts().forEach((k, v) -> sb.append("\n- ").append(k).append(": ").append(v));

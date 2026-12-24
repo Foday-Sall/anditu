@@ -1,6 +1,6 @@
 # Anditu
 
-A personal AI agent that lives on your VPS, powered by Claude Code. Talk to it on **WhatsApp** or **Telegram**;
+A personal AI agent that lives on your VPS, powered by Claude Code. Talk to it on **WhatsApp** (**Telegram** is built in but off, set `ANDITU_TELEGRAM_ON=true` to use it);
 it does the work itself (install things, edit files, run commands, search the web), remembers everything across
 both channels, reads your photos, files and voice notes, sends files back, and can answer your contacts on your behalf. Written in Java 21 and Spring Boot, shipped as one
 jar.
