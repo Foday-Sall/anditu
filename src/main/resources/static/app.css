@@ -22,7 +22,10 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-si
 nav button[aria-current]{color:var(--teal);background:var(--tint)}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .brand{display:none}
-main{max-width:640px;margin:auto;padding:28px 18px 110px}
+main{max-width:640px;margin:auto;padding:22px 18px 110px}
+.top{max-width:640px;margin:auto;padding:14px 18px 0}.top .name{display:flex;align-items:center;font-size:18px}
+.theme{display:flex;align-items:center;gap:7px;margin-left:auto;padding:7px 14px;border:1px solid var(--line);background:var(--card);border-radius:99px;font-size:13px}
+.theme svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px}header .main{margin:0}
 .bar{display:flex;gap:6px;margin:14px 0 20px}.bar i{flex:1;height:5px;border-radius:9px;background:var(--line);transition:background .3s}.bar i.done{background:var(--teal)}
 .group{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px}
@@ -78,7 +81,9 @@ nav button:active{transform:scale(.9)}
   nav{top:0;right:auto;width:230px;flex-direction:column;justify-content:flex-start;gap:4px;padding:24px 14px;border:0;border-right:1px solid var(--line)}
   nav button{flex-direction:row;gap:12px;font-size:15px;padding:11px 12px}
   .brand{display:flex;align-items:center;font-size:20px;padding:0 12px 22px}
-  main{margin-left:230px;max-width:760px;padding:48px 48px 80px}
+  #app{padding-left:230px}
+  .top{max-width:none;padding:20px 28px 0}.top .name{display:none}
+  main{max-width:760px;padding:12px 48px 80px}
   dialog{margin:0 0 0 auto;width:420px;height:100dvh;max-height:100dvh;border-radius:26px 0 0 26px;padding:28px}
   #toast{bottom:28px}
 }
