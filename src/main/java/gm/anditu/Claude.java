@@ -84,6 +84,19 @@ public class Claude {
     memory.dropSession(chatKey);
   }
 
+  Path workDir() {
+    return work;
+  }
+
+  /** Stops a contact's process so its next one reads the new instructions. The session is kept. */
+  void restartContact(String contact) {
+    for (String key : live.keySet()) {
+      if (!key.equals(contact) && !key.startsWith(contact + "@")) continue;
+      Live l = live.remove(key);
+      if (l != null) l.kill();
+    }
+  }
+
   int running() {
     return live.size();
   }
@@ -122,7 +135,7 @@ public class Claude {
     Optional<String> resume = memory.sessionId(chatKey);
     String id = resume.orElseGet(() -> UUID.randomUUID().toString());
     cmd.addAll(List.of(resume.isPresent() ? "--resume" : "--session-id", id));
-    cmd.addAll(List.of("--append-system-prompt", context.build(owner, resume.isEmpty())));
+    cmd.addAll(List.of("--append-system-prompt", context.build(chatKey, owner, resume.isEmpty())));
 
     ProcessBuilder pb = new ProcessBuilder(cmd).directory(work.toFile()).redirectError(ProcessBuilder.Redirect.INHERIT);
     Map<String, String> env = pb.environment();

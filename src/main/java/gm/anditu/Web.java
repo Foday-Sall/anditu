@@ -10,6 +10,8 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Map;
+import java.util.UUID;
 
 /** Tiny HTTP helper on the JDK client. Errors name the host only, never the URL (Telegram puts the token in it). */
 final class Web {
@@ -26,6 +28,21 @@ final class Web {
     var req = HttpRequest.newBuilder(URI.create(url)).header("Content-Type", "application/json")
         .POST(HttpRequest.BodyPublishers.ofString(json));
     return send(req, 20, headers);
+  }
+
+  /** multipart/form-data upload; the file is streamed from disk. */
+  static String upload(String url, Map<String, String> fields, String fileField, Path file, String... headers) throws IOException {
+    String edge = "anditu" + UUID.randomUUID();
+    StringBuilder head = new StringBuilder();
+    fields.forEach((k, v) -> head.append("--").append(edge).append("\r\nContent-Disposition: form-data; name=\"").append(k)
+        .append("\"\r\n\r\n").append(v).append("\r\n"));
+    String name = file.getFileName().toString().replaceAll("[\"\\r\\n]", "_");
+    head.append("--").append(edge).append("\r\nContent-Disposition: form-data; name=\"").append(fileField)
+        .append("\"; filename=\"").append(name).append("\"\r\nContent-Type: application/octet-stream\r\n\r\n");
+    var body = HttpRequest.BodyPublishers.concat(HttpRequest.BodyPublishers.ofString(head.toString()),
+        HttpRequest.BodyPublishers.ofFile(file), HttpRequest.BodyPublishers.ofString("\r\n--" + edge + "--\r\n"));
+    var req = HttpRequest.newBuilder(URI.create(url)).header("Content-Type", "multipart/form-data; boundary=" + edge).POST(body);
+    return send(req, 120, headers);
   }
 
   /** Streams to disk and stops at the limit, so a huge file cannot fill memory or the VPS. */

@@ -52,6 +52,7 @@ class OwnerToolsTest {
   @Autowired Memory memory;
   @Autowired Tasks tasks;
   @Autowired Claude claude;
+  @Autowired Access access;
   @MockitoSpyBean Telegram telegram;
   final List<String> sent = new CopyOnWriteArrayList<>();
 
@@ -107,6 +108,16 @@ class OwnerToolsTest {
     assertThat(sent).contains("777|running late");
     assertThat(memory.search("running late", 5)).isNotEmpty();
     assertThat(post("/message/send", "channel", "fax", "to", "777", "text", "hi")).startsWith("not sent");
+  }
+
+  @Test
+  void anInstructionForANumberLetsItInAndBlankRemovesIt() throws Exception {
+    assertThat(access.admit("telegram", "888", "Gran", "hi")).isEmpty();
+    assertThat(post("/memory/fact", "key", "contact:telegram:888", "value", "x")).startsWith("not saved");
+    assertThat(post("/contact/note", "channel", "telegram", "to", "888", "note", "say I am at work")).isEqualTo("saved");
+    assertThat(access.admit("telegram", "888", "Gran", "hi")).hasValueSatisfying(in -> assertThat(in.owner()).isFalse());
+    assertThat(post("/contact/note", "channel", "telegram", "to", "888")).isEqualTo("removed");
+    assertThat(access.admit("telegram", "888", "Gran", "hi")).isEmpty();
   }
 
   @Test

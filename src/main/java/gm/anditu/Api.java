@@ -26,8 +26,10 @@ class Api {
   private final Agent agent;
   private final Tasks tasks;
   private final ZoneId zone;
+  private final Claude claude;
 
-  Api(Secret secret, Memory memory, Approvals approvals, Agent agent, Tasks tasks, Settings s) {
+  Api(Secret secret, Memory memory, Approvals approvals, Agent agent, Tasks tasks, Settings s, Claude claude) {
+    this.claude = claude;
     this.secret = secret;
     this.memory = memory;
     this.approvals = approvals;
@@ -54,6 +56,8 @@ class Api {
   @PostMapping("/memory/fact")
   String fact(@RequestHeader(value = "X-Secret", required = false) String sec, @RequestParam String key, @RequestParam String value) {
     secret.check(sec);
+    // contact notes decide what strangers hear, so they only go through /contact/note, which asks the owner
+    if (key.startsWith("contact:")) return "not saved: use /contact/note";
     if (key.length() > 100 || value.length() > 500) return "not saved: keep a fact under 500 characters";
     memory.setFact(key, value);
     return "saved";
@@ -86,6 +90,20 @@ class Api {
     } catch (RuntimeException e) {
       return "not sent: " + e.getMessage();
     }
+  }
+
+  /** Not a memory call, so the gate asks the owner before it runs. */
+  @PostMapping("/contact/note")
+  String contactNote(@RequestHeader(value = "X-Secret", required = false) String sec, @RequestParam String channel,
+      @RequestParam String to, @RequestParam(defaultValue = "") String note) {
+    secret.check(sec);
+    String app = channel.strip().toLowerCase();
+    String id = Access.clean(to);
+    if (!app.equals("whatsapp") && !app.equals("telegram") || id.isEmpty()) return "not saved: unknown channel or number";
+    if (note.length() > 500) return "not saved: keep it under 500 characters";
+    memory.setFact(Access.noteKey(app, id), note.strip());
+    claude.restartContact(app + ":" + id);
+    return note.isBlank() ? "removed" : "saved";
   }
 
   @PostMapping("/internal/say")

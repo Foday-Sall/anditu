@@ -2,7 +2,7 @@
 
 A personal AI agent that lives on your VPS, powered by Claude Code. Talk to it on **WhatsApp** or **Telegram**;
 it does the work itself (install things, edit files, run commands, search the web), remembers everything across
-both channels, reads your photos, files and voice notes, and can answer your contacts on your behalf. Written in Java 21 and Spring Boot, shipped as one
+both channels, reads your photos, files and voice notes, sends files back, and can answer your contacts on your behalf. Written in Java 21 and Spring Boot, shipped as one
 jar.
 
 *Anditu* is from Fula, the stem of the verb "to remember".
@@ -23,6 +23,9 @@ Telegram (long poll) ------/        |                 \-- claude -p (each guest:
 - **Safety in code, not in the prompt.** Every Bash command and file edit asks you "yes or no" on your phone first
   and fails closed; some commands are denied outright (`Rules.java`); secrets and your numbers are stripped from
   every outgoing message (`Guard.java`); contacts get a Claude with no tools at all.
+- **Files and apps.** Ask for a file and it is sent to you; say "reply on Telegram" from WhatsApp and it does.
+- **Per-contact instructions.** "If this number texts, tell them I'm at work": you approve it, and that number can then
+  talk to a no-tools Claude that follows it. Replies to contacts go out without asking.
 - **Crash-safe.** A message is saved to the queue before work starts and replayed after a restart, in order.
 - **Your tools from chat.** The agent can search everything said on both channels, save facts, list and cancel
   scheduled tasks, and message a contact for you (you approve each message). It hears what contacts wrote since

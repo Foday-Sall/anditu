@@ -1,5 +1,6 @@
 package gm.anditu;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,6 +9,10 @@ public interface Channel {
   String name();
 
   void send(String chatId, String text);
+
+  default void sendFile(String chatId, Path file) {
+    send(chatId, "(files cannot be sent here)");
+  }
 
   /** Splits long replies at a newline when possible so phones get readable pieces. */
   static List<String> chunk(String text, int max) {

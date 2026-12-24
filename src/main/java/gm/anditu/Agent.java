@@ -1,6 +1,7 @@
 package gm.anditu;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -68,7 +69,7 @@ public class Agent {
   /** Runs one message and waits for the reply (used by the local /internal/say endpoint). */
   public String ask(Inbound in) {
     if (approvals.answer(in)) return "ok";
-    return inOrder(in.chatKey(), () -> turn(in)).join();
+    return inOrder(in.chatKey(), () -> turn(in)).join().text();
   }
 
   /** The owner's agent messages a contact. The gate already got the owner's yes for this exact command. */
@@ -103,7 +104,7 @@ public class Agent {
 
   private Void deliver(long id, Inbound in) {
     try {
-      send(in.channel(), in.chatId(), turn(in));
+      send(in, turn(in));
     } catch (RuntimeException e) {
       log.error("turn failed: {}", e.toString());
       if (in.owner()) send(in.channel(), in.chatId(), "Anditu hit an error (" + e.getClass().getSimpleName() + "). Please try again.");
@@ -113,10 +114,10 @@ public class Agent {
     return null;
   }
 
-  private String turn(Inbound in) {
+  private Reply turn(Inbound in) {
     if (in.owner() && "/new".equalsIgnoreCase(in.text().strip())) {
       claude.reset(in.chatKey());
-      return "Fresh session started. Long-term memory (messages and facts) is kept.";
+      return plain(in, "Fresh session started. Long-term memory (messages and facts) is kept.");
     }
     String news = in.owner() && !"scheduler".equals(in.senderId()) ? memory.contactNews() : "";
     String said = in.media() == null ? in.text() : media.describe(in);
@@ -125,10 +126,23 @@ public class Agent {
     String who = in.owner() ? "" : " from " + in.name();
     String tag = "[" + in.channel() + " " + STAMP.format(Instant.now().atZone(ZoneId.of(s.tz()))) + who + "] ";
     Claude.Result r = claude.run(in.chatKey(), in.owner(), news + tag + said);
-    String text = r.error() != null ? "Error: " + r.error() : r.text();
-    text = Guard.redact(in.owner() ? schedule(text, in) : SCHEDULE.matcher(text).replaceAll("").strip(), hidden);
-    memory.log(in.channel(), in.chatId(), "anditu", "agent", "out", text);
-    return text.isBlank() ? "(no reply)" : text;
+    String raw = r.error() != null ? "Error: " + r.error() : r.text();
+    Reply reply = in.owner() ? Reply.parse(schedule(raw, in), in.channel(), claude.workDir())
+        : plain(in, Reply.strip(SCHEDULE.matcher(raw).replaceAll("")));
+    String text = Guard.redact(reply.text(), hidden);
+    String to = chatOn(reply.channel(), in);
+    memory.log(to == null ? in.channel() : reply.channel(), to == null ? in.chatId() : to, "anditu", "agent", "out", text);
+    if (text.isBlank() && reply.files().isEmpty() && reply.refused().isEmpty()) text = "(no reply)";
+    return new Reply(text, reply.channel(), reply.files(), reply.refused());
+  }
+
+  private static Reply plain(Inbound in, String text) {
+    return new Reply(text, in.channel(), List.of(), List.of());
+  }
+
+  /** The chat to use on a channel: the same one, or the owner's chat on the other app. */
+  private String chatOn(String channel, Inbound in) {
+    return channel.equals(in.channel()) ? in.chatId() : access.ownerChat(channel);
   }
 
   /** Turns SCHEDULE lines into tasks. The answer goes to the channel named in the line, else where it was asked. */
@@ -148,6 +162,29 @@ public class Agent {
       notes.append("\nScheduled ").append(when.get().label()).append(" -> ").append(channel);
     }
     return SCHEDULE.matcher(text).replaceAll("").strip() + notes;
+  }
+
+  private void send(Inbound in, Reply reply) {
+    String channel = reply.channel();
+    String chatId = chatOn(channel, in);
+    String text = reply.text();
+    if (chatId == null) {
+      channel = in.channel();
+      chatId = in.chatId();
+      text += "\n(I don't have your " + reply.channel() + " id, so I answered here)";
+    } else if (!channel.equals(in.channel())) {
+      send(in.channel(), in.chatId(), "Sent to " + channel + ".");
+    }
+    if (!text.isBlank()) send(channel, chatId, text);
+    for (Path file : reply.files()) {
+      try {
+        channels.get(channel).sendFile(chatId, file);
+      } catch (RuntimeException e) {
+        log.error("file to {} failed: {}", channel, e.getClass().getSimpleName());
+        send(channel, chatId, "Could not send " + file.getFileName() + ".");
+      }
+    }
+    for (String name : reply.refused()) send(channel, chatId, "Could not send " + name + " (missing, over 20MB or private).");
   }
 
   private void send(String channel, String chatId, String text) {

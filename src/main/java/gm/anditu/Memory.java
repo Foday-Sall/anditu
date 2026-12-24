@@ -81,6 +81,11 @@ public class Memory {
         .params(key, value).update();
   }
 
+  /** The fact's value, or "" when there is none. */
+  public String fact(String key) {
+    return db.sql("SELECT value FROM facts WHERE key=?").params(key).query(String.class).optional().orElse("");
+  }
+
   /** The 200 most recently updated facts: plenty for the prompt, and the prompt cannot grow without end. */
   public Map<String, String> facts() {
     Map<String, String> out = new LinkedHashMap<>();

@@ -18,7 +18,10 @@ public class Access {
   private final Set<String> guests;
   private final List<String> ownerIds;
 
-  public Access(Settings s) {
+  private final Memory memory;
+
+  public Access(Settings s, Memory memory) {
+    this.memory = memory;
     // .env may say "+220 700-0001"; ids are compared in their cleaned form, so that still matches
     ownerWhatsapp = ids(s.ownerWhatsapp().stream());
     ownerTelegram = ids(s.ownerTelegram().stream());
@@ -32,8 +35,13 @@ public class Access {
     String id = clean(rawId);
     if (id.isEmpty()) return Optional.empty();
     boolean owner = ("whatsapp".equals(channel) ? ownerWhatsapp : ownerTelegram).contains(id);
-    if (!owner && !guests.contains(channel + ":" + id)) return Optional.empty();
+    // a contact is someone listed in .env, or someone the owner gave instructions for
+    if (!owner && !guests.contains(channel + ":" + id) && memory.fact(noteKey(channel, id)).isBlank()) return Optional.empty();
     return Optional.of(new Inbound(channel, rawId, id, name, owner, text));
+  }
+
+  static String noteKey(String channel, String rawId) {
+    return "contact:" + channel + ":" + clean(rawId);
   }
 
   public List<String> ownerIds() {
