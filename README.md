@@ -51,6 +51,12 @@ For a service, copy the jar to `/opt/anditu/anditu.jar` and use `deploy/anditu.s
 Voice notes are transcribed on the VPS by `scripts/transcribe.py` (`pip install faster-whisper`, set
 `ANDITU_TRANSCRIBE`). Photos and files are kept for 7 days in `data/work/media`.
 
+## Admins
+
+Give Anditu its own WhatsApp number. On the dashboard add up to two trusted admins per app: type a WhatsApp number, or for
+Telegram paste the bot token and press "Make me admin". Admins get the full agent on your server (commands still ask them
+for a yes). They share one memory.
+
 ## Dashboard
 
 One page to pair WhatsApp and Telegram, choose who may text it, say if they are male or female, give instructions per person and edit the prompt.

@@ -159,7 +159,8 @@ public class Agent {
     String said = in.media() == null ? in.text() : media.describe(in);
     memory.log(in.channel(), in.chatId(), in.name(), in.owner() ? "owner" : "guest", "in", said);
     approvals.begin(in.chatKey(), in);
-    String who = in.owner() ? "" : " from " + in.name();
+    // with two admins Claude needs to know which one is speaking
+    String who = in.owner() && access.ownerIds().size() < 2 ? "" : " from " + in.name();
     String tag = "[" + in.channel() + " " + STAMP.format(Instant.now().atZone(ZoneId.of(s.tz()))) + who + "] ";
     Claude.Result r = claude.run(in.chatKey(), in.owner(), news + tag + said);
     // a contact never sees an error: they get nothing and the owner is told

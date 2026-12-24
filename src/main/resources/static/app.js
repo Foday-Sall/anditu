@@ -79,7 +79,8 @@ async function load(first) {
   const done = [s.whatsapp, s.telegram, owners.length > 0];
   step('stepWa', done[0], done[0] ? 'Linked' : 'Not linked yet');
   step('stepTg', done[1], done[1] ? (s.bot ? '@' + s.bot : 'Bot saved') : 'No bot yet');
-  step('stepMe', done[2], done[2] ? 'Paired' : 'Not paired yet');
+  step('stepMe', done[2], done[2] ? owners.length + (owners.length > 1 ? ' admins' : ' admin') : 'No admin yet');
+  $('tgNext').hidden = !done[1] || !s.bot;
   const things = document.querySelectorAll('.thing');
   if (done.some((isDone, i) => isDone && !things[i].classList.contains('on'))) knock();
   done.forEach((isDone, i) => things[i].classList.toggle('on', isDone));
@@ -92,7 +93,7 @@ async function load(first) {
   $('voice').parentElement.classList.toggle('off', !s.voice);
   if (s.bot) $('open').dataset.bot = s.bot;
   $('owners').replaceChildren(...owners.map(([channel, number]) => item(channel, number, 'Tap to remove', () => {
-    if (confirm('Remove ' + number + ' as owner?')) run(() => api('/owner/remove', {channel, number}));
+    if (confirm('Remove ' + number + ' as admin?')) run(() => api('/owner/remove', {channel, number}));
   })));
   $('peopleList').replaceChildren(...s.people.map(p => item('whatsapp', p.number, p.note, () => edit(p), p.gender)));
   if (!s.people.length) $('peopleList').append(make('li', {className: 'empty asleep', innerHTML: anditu() + '<p>Nobody yet. Only you can text Anditu.</p>'}));
@@ -130,6 +131,17 @@ onSubmit('wa', async () => {
   $('waResult').hidden = false;
 });
 onSubmit('tg', async () => { await api('/telegram', {token: $('token').value}); $('token').value = ''; }, 'Bot saved');
+onSubmit('admin', async () => {
+  const number = $('adminNumber').value;
+  if (!confirm('Give ' + number + ' full control of your server?')) throw new Error('Not added.');
+  await api('/owner', {channel: 'whatsapp', number});
+  $('adminNumber').value = '';
+}, 'Admin added');
+$('tgAdd').onclick = () => run(async () => {
+  const {code} = await api('/pair-code', {});
+  $('tgLink').href = 'https://t.me/' + encodeURIComponent($('open').dataset.bot) + '?start=' + code.replace(' ', '_');
+  $('tgLink').hidden = false;
+});
 onSubmit('person', async () => { await api('/person', person()); $('sheet').close(); }, 'Saved');
 onSubmit('promptForm', () => api('/prompt', {style: $('style').value, about: $('about').value}), 'Prompt saved');
 $('remove').onclick = () => run(async () => { await api('/person/remove', person()); $('sheet').close(); }, 'Removed');
@@ -142,7 +154,7 @@ $('pair').onclick = () => run(async () => {
   $('pairResult').hidden = false;
   const bot = $('open').dataset.bot;
   $('open').hidden = !bot;
-  if (bot) $('open').href = 'https://t.me/' + encodeURIComponent(bot) + '?text=' + encodeURIComponent(code);
+  if (bot) $('open').href = 'https://t.me/' + encodeURIComponent(bot) + '?start=' + code.replace(' ', '_');
 });
 // clipboard only exists on localhost or HTTPS
 $('copy').onclick = () => navigator.clipboard?.writeText($('pairCode').textContent).then(() => toast('Copied'), () => toast('Select the code and copy it'));

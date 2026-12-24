@@ -77,8 +77,21 @@ public class Access {
   }
 
   private synchronized boolean paired(String channel, String id, String text) {
-    if (pairCode == null || System.currentTimeMillis() > pairUntil || !text.strip().equalsIgnoreCase(pairCode)) return false;
+    if (pairCode == null || System.currentTimeMillis() > pairUntil || !sent(text).equalsIgnoreCase(pairCode) || !addOwner(channel, id)) return false;
     pairCode = null;
+    return true;
+  }
+
+  /** A t.me link sends the code as "/start pair_1234". */
+  private static String sent(String text) {
+    return text.strip().replaceFirst("^/start\\s+", "").replace('_', ' ');
+  }
+
+  /** Admins control the server, so there are never more than two per app. */
+  synchronized boolean addOwner(String channel, String id) {
+    Set<String> now = owners(channel);
+    if (now.contains(id)) return true;
+    if (now.size() >= 2) return false;
     store.add("owner." + channel, id);
     return true;
   }

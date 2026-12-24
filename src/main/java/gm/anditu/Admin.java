@@ -116,6 +116,14 @@ class Admin {
     return Map.of("code", access.newPairCode());
   }
 
+  @PostMapping("/owner")
+  void addOwner(@RequestBody JsonNode body) {
+    String app = app(body);
+    String id = Access.clean(body.path("number").asText());
+    if (id.length() < (app.equals("whatsapp") ? 8 : 5) || id.length() > 15) throw new IllegalArgumentException("Type the number with its country code.");
+    if (!access.addOwner(app, id)) throw new IllegalArgumentException("There are already two admins here. Remove one first.");
+  }
+
   @PostMapping("/owner/remove")
   void removeOwner(@RequestBody JsonNode body) {
     store.remove("owner." + app(body), Access.clean(body.path("number").asText()));

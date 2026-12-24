@@ -77,15 +77,18 @@
 
       <details class="step" id="stepTg">
         <summary><i class="tile" data-icon="telegram"></i><span><b>Telegram</b><small></small></span></summary>
-        <p class="soft">Make a bot with @BotFather and paste its token.</p>
+        <p class="soft">In Telegram, open @BotFather, send /newbot, then paste the token it gives you.</p>
         <form id="tg"><input id="token" type="password" autocomplete="off" aria-label="Bot token" placeholder="Bot token" required><button class="main">Save bot</button></form>
+        <div id="tgNext" hidden><button type="button" class="main" id="tgAdd">Make me admin on Telegram</button><a class="plain" id="tgLink" target="_blank" rel="noopener" hidden>Open Telegram, then press Start</a></div>
       </details>
 
       <details class="step" id="stepMe">
-        <summary><i class="tile" data-icon="owner"></i><span><b>Your own phone</b><small></small></span></summary>
-        <p class="soft">Send Anditu this code from your WhatsApp or Telegram. Whoever sends it gets full control.</p>
+        <summary><i class="tile" data-icon="owner"></i><span><b>Trusted admins</b><small></small></span></summary>
+        <p class="soft">Admins get full control of your server. Up to two on each app.</p>
+        <form id="admin"><input id="adminNumber" inputmode="tel" aria-label="Admin WhatsApp number with country code" placeholder="Admin's WhatsApp number" required><button class="main">Add admin</button></form>
+        <p class="soft">Or get a code and send it to Anditu from WhatsApp or Telegram.</p>
         <div id="pairResult" hidden><div class="code" id="pairCode"></div><div class="actions"><button type="button" class="plain" id="copy">Copy</button><a class="plain" id="open" target="_blank" rel="noopener">Open in Telegram</a></div></div>
-        <button type="button" class="main" id="pair">Get my code</button>
+        <button type="button" class="main" id="pair">Get a code</button>
         <ul class="list" id="owners"></ul>
       </details>
       </div>

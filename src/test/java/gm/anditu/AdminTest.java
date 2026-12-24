@@ -72,10 +72,21 @@ class AdminTest {
   }
 
   @Test
+  void atMostTwoAdminsAreAddedPerApp() {
+    for (String n : new String[] {"2207000001", "2207000002"}) {
+      call(HttpMethod.POST, "/owner", "correct-horse", Map.of("channel", "whatsapp", "number", n));
+    }
+    var third = Map.of("channel", "whatsapp", "number", "2207000003");
+    assertThat(call(HttpMethod.POST, "/owner", "correct-horse", third).getStatusCode().value()).isEqualTo(400);
+    assertThat(access.admit("whatsapp", "2207000001", "Me", "hi")).hasValueSatisfying(in -> assertThat(in.owner()).isTrue());
+    assertThat(access.admit("whatsapp", "2207000003", "Other", "hi")).isEmpty();
+  }
+
+  @Test
   void theCodeMakesItsSenderTheOwnerOnce() {
     String code = access.newPairCode();
     assertThat(access.admit("telegram", "4242", "Me", "pair 000000000000")).isEmpty();
-    assertThat(access.admit("telegram", "4242", "Me", code)).hasValueSatisfying(in -> assertThat(in.owner()).isTrue());
+    assertThat(access.admit("telegram", "4242", "Me", "/start " + code.replace(' ', '_'))).hasValueSatisfying(in -> assertThat(in.owner()).isTrue());
     assertThat(access.admit("telegram", "666", "Other", code)).isEmpty();
     assertThat(access.ownerChat("telegram")).isEqualTo("4242");
   }
