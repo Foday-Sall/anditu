@@ -99,6 +99,7 @@ $('login').onsubmit = async e => {
 onSubmit('wa', async () => {
   const {code} = await api('/whatsapp/code', {phone: $('phone').value});
   $('waCode').replaceChildren(...[...code].map(c => make('b', {textContent: c, className: c === '-' ? 'dash' : ''})));
+  [...$('waCode').children].forEach((box, i) => box.style.animationDelay = i * 45 + 'ms');
   $('waResult').hidden = false;
 });
 onSubmit('tg', async () => { await api('/telegram', {token: $('token').value}); $('token').value = ''; }, 'Bot saved');
@@ -119,5 +120,17 @@ $('pair').onclick = () => run(async () => {
 $('copy').onclick = () => navigator.clipboard?.writeText($('pairCode').textContent).then(() => toast('Copied'), () => toast('Select the code and copy it'));
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 showTab('connect');
+const prefersDark = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => (document.documentElement.dataset.theme || (prefersDark.matches ? 'dark' : 'light')) === 'dark';
+const labelTheme = () => $('theme').lastElementChild.textContent = isDark() ? 'Light' : 'Dark';
+// storage can be blocked (private windows), then the choice just lasts until reload
+try { const saved = localStorage.getItem('anditu-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch {}
+$('theme').onclick = () => {
+  const theme = document.documentElement.dataset.theme = isDark() ? 'light' : 'dark';
+  try { localStorage.setItem('anditu-theme', theme); } catch {}
+  labelTheme();
+};
+prefersDark.onchange = labelTheme;
+labelTheme();
 setInterval(() => !$('app').hidden && document.visibilityState === 'visible' && load().catch(() => {}), 10000);
 if (password) load(true).catch(() => {});
