@@ -25,13 +25,19 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 main{max-width:640px;margin:auto;padding:28px 18px 110px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px}header .main{margin:0}
 .bar{display:flex;gap:6px;margin:14px 0 20px}.bar i{flex:1;height:5px;border-radius:9px;background:var(--line);transition:background .3s}.bar i.done{background:var(--teal)}
-.step{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:0 18px;margin-bottom:12px}
+.group{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px}
+.step{padding:0 16px}.step+.step{border-top:1px solid var(--line)}
 .step[open]{padding-bottom:18px}
-summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:16px 0}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 0}
 summary::-webkit-details-marker{display:none}
-summary::before{content:"";width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--line)}
-.done summary::before{content:"✓";display:grid;place-items:center;background:var(--teal);border-color:var(--teal);color:var(--on);font-weight:700}
-summary span{display:grid;min-width:0}
+summary::before{content:attr(data-badge);width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--tint);color:var(--teal);font:700 13px ui-monospace,monospace}
+summary span{display:grid;min-width:0;flex:1}summary small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+summary::after{content:"Connect";font-size:13px;font-weight:600;border-radius:99px;padding:6px 14px;background:var(--teal);color:var(--on)}
+.done summary::after{content:"✓ Done";background:var(--tint);color:var(--teal)}
+.step[open] summary::after{content:"Close";background:none;color:var(--soft)}
+.persona{text-align:center}.persona .mark{display:inline-block;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:14px}
 .boxes{display:flex;justify-content:center;gap:5px;margin-top:16px}
 .boxes b{flex:1;max-width:44px;padding:12px 0;text-align:center;border-radius:10px;background:var(--tint);font:700 20px ui-monospace,monospace}
 .boxes b.dash{background:none;flex:0 0 8px}
@@ -58,13 +64,13 @@ dialog .main{width:100%;margin-top:18px}
 main>section,.step[open]>:not(summary),.screen>*{animation:rise .35s cubic-bezier(.2,.8,.2,1) both}
 .screen>:nth-child(2){animation-delay:.05s}.screen>:nth-child(3){animation-delay:.1s}.screen>:nth-child(4){animation-delay:.15s}.screen>:nth-child(5){animation-delay:.2s}
 .boxes b{animation:pop .35s cubic-bezier(.3,1.6,.5,1) both}
-.done summary::before{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+.done summary::after{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
 .code,#toast{animation:fade .25s both}
-button,a.plain,.step,.list i{transition:transform .15s,background-color .2s,border-color .2s}
+button,a.plain,.list i{transition:transform .15s,background-color .2s,border-color .2s}
 button:active,a.plain:active{transform:scale(.96)}
 nav button:active{transform:scale(.9)}
 .list button:hover i{transform:scale(1.08)}
-@media(hover:hover){.step:hover{border-color:var(--teal)}.main:hover{transform:translateY(-1px)}}
+@media(hover:hover){summary:hover::before{filter:brightness(1.08)}.chips button:hover{border-color:var(--teal)}.main:hover{transform:translateY(-1px)}}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @keyframes pop{from{opacity:0;transform:scale(.5)}}
 @keyframes fade{from{opacity:0}}

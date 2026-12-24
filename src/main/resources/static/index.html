@@ -31,26 +31,28 @@
       <h2 id="headline">Set up Anditu</h2>
       <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
 
+      <div class="group">
       <details class="step" id="stepWa">
-        <summary><span><b>WhatsApp</b><small></small></span></summary>
+        <summary data-badge="WA"><span><b>WhatsApp</b><small></small></span></summary>
         <p class="soft">Use a spare number. It becomes Anditu's own WhatsApp.</p>
         <form id="wa"><input id="phone" inputmode="tel" aria-label="Anditu's number with country code" placeholder="220 700 0000" required><button class="main">Get pairing code</button></form>
         <div id="waResult" hidden><div class="boxes" id="waCode"></div><p class="soft">On that phone open WhatsApp, Linked devices, Link a device, then Link with phone number.</p></div>
       </details>
 
       <details class="step" id="stepTg">
-        <summary><span><b>Telegram</b><small></small></span></summary>
+        <summary data-badge="TG"><span><b>Telegram</b><small></small></span></summary>
         <p class="soft">Make a bot with @BotFather and paste its token.</p>
         <form id="tg"><input id="token" type="password" autocomplete="off" aria-label="Bot token" placeholder="Bot token" required><button class="main">Save bot</button></form>
       </details>
 
       <details class="step" id="stepMe">
-        <summary><span><b>Your own phone</b><small></small></span></summary>
+        <summary data-badge="You"><span><b>Your own phone</b><small></small></span></summary>
         <p class="soft">Send Anditu this code from your WhatsApp or Telegram. Whoever sends it gets full control.</p>
         <div id="pairResult" hidden><div class="code" id="pairCode"></div><div class="actions"><button type="button" class="plain" id="copy">Copy</button><a class="plain" id="open" target="_blank" rel="noopener">Open in Telegram</a></div></div>
         <button type="button" class="main" id="pair">Get my code</button>
         <ul class="list" id="owners"></ul>
       </details>
+      </div>
       <p class="soft" id="voice"></p>
     </section>
 
@@ -61,8 +63,14 @@
     </section>
 
     <section id="prompt">
-      <h2>Prompt</h2>
+      <div class="persona"><span class="mark" aria-hidden="true"></span><h2>Anditu</h2><p class="soft">Tell it how to behave.</p></div>
       <form id="promptForm">
+        <div class="chips" role="group" aria-label="Quick styles">
+          <button type="button" data-style="Keep replies short and use plain words.">Short and plain</button>
+          <button type="button" data-style="Be warm and friendly.">Friendly</button>
+          <button type="button" data-style="Be polite and formal.">Formal</button>
+          <button type="button" data-style="Reply in the language the person writes in.">Their language</button>
+        </div>
         <label for="style">How it talks to everyone</label><textarea id="style" maxlength="4000"></textarea>
         <label for="about">About you, used only when it talks to you</label><textarea id="about" maxlength="4000"></textarea>
         <button class="main">Save prompt</button>

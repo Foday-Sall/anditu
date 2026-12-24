@@ -118,6 +118,13 @@ $('pair').onclick = () => run(async () => {
 });
 // clipboard only exists on localhost or HTTPS
 $('copy').onclick = () => navigator.clipboard?.writeText($('pairCode').textContent).then(() => toast('Copied'), () => toast('Select the code and copy it'));
+// a chip adds its line, so it never wipes what is already written
+document.querySelectorAll('[data-style]').forEach(chip => chip.onclick = () => {
+  const box = $('style'), line = chip.dataset.style;
+  if (box.value.includes(line)) return toast('Already added');
+  box.value = (box.value.trim() + '\n' + line).trim();
+  toast('Added. Press Save prompt.');
+});
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 showTab('connect');
 const prefersDark = matchMedia('(prefers-color-scheme: dark)');
