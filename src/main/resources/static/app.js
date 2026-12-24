@@ -53,6 +53,15 @@ function step(id, done, text) {
   $(id).querySelector('small').textContent = text;
 }
 
+// Anditu jumps when something new lands on the shelf: crouch, leap, land heavy, settle
+function hop() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelector('#hero .mark').animate([
+    {transform: 'none'}, {transform: 'scale(1.1,.86)', offset: .2}, {transform: 'translateY(-26px) scale(.95,1.07)', offset: .48},
+    {transform: 'scale(1.12,.84)', offset: .72}, {transform: 'scale(.98,1.03)', offset: .87}, {transform: 'none'}
+  ], {duration: 620, delay: 380, easing: 'ease-in-out'});
+}
+
 // prompt boxes are only filled on sign-in, so a refresh never wipes what you are typing
 async function load(first) {
   const s = await api('/state');
@@ -63,10 +72,9 @@ async function load(first) {
   step('stepWa', done[0], done[0] ? 'Linked' : 'Not linked yet');
   step('stepTg', done[1], done[1] ? (s.bot ? '@' + s.bot : 'Bot saved') : 'No bot yet');
   step('stepMe', done[2], done[2] ? 'Paired' : 'Not paired yet');
-  done.forEach((isDone, i) => {
-    $('wire' + i).classList.toggle('on', isDone);
-    document.querySelectorAll('.nodes i')[i].classList.toggle('on', isDone);
-  });
+  const things = document.querySelectorAll('.thing');
+  if (done.some((isDone, i) => isDone && !things[i].classList.contains('on'))) hop();
+  done.forEach((isDone, i) => things[i].classList.toggle('on', isDone));
   const left = done.filter(d => !d).length;
   $('hero').classList.remove('asleep', 'awake', 'happy');
   $('hero').classList.add(left === 3 ? 'asleep' : left ? 'awake' : 'happy');

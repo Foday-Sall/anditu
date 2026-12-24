@@ -21,17 +21,13 @@ button,a.plain{font:inherit;font-weight:600;cursor:pointer;border:0;background:n
 /* moods */
 .shut,.smile,.asleep .open,.happy .open{display:none}.asleep .shut,.happy .smile{display:inline}
 .look{transform:translate(var(--look-x,0),var(--look-y,0));transition:transform .15s ease-out}
-.hero{position:relative;overflow:hidden;text-align:center;color:#eafffb;border-radius:28px;padding:18px 18px 22px;margin-bottom:14px;background:radial-gradient(circle at 50% 30%,#12776b,#06403a 62%,#04302c)}
+.hero{position:relative;overflow:hidden;text-align:center;color:#eafffb;border-radius:28px;padding:18px 18px 22px;margin-bottom:14px;background:#0c5a51}
 .hero p{margin:4px 0 0;color:#a9d8d1;font-size:15px}
-.wires{display:block;width:100%;max-width:340px;margin:auto}
-.rail{fill:none;stroke:#fff3;stroke-width:3;stroke-dasharray:2 9;stroke-linecap:round;transition:stroke .4s}
-.on .rail{stroke:#3cc9b7;stroke-dasharray:none}
-.spark{fill:none;stroke:#ffc65c;stroke-width:5;stroke-linecap:round;stroke-dasharray:5 200;stroke-dashoffset:6;opacity:0}
-#hero .mark{position:absolute;top:20px;left:0;right:0}
-.nodes{display:flex;justify-content:space-between;width:100%;max-width:340px;margin:-58px auto 16px;padding:0 5.500%}
-.nodes i{width:60px;height:60px;display:grid;place-items:center;border-radius:20px;background:#ffffff14;transition:background .4s}
-.nodes .ico{width:40px;height:40px;filter:grayscale(1);opacity:.45;transition:filter .4s,opacity .4s}
-.nodes .on{background:#eafffb}.nodes .on .ico{filter:none;opacity:1}
+#hero{padding-top:34px;background:linear-gradient(#0c5a51 0 184px,#073f39 184px)}
+.shelf{display:flex;justify-content:center;align-items:flex-end;gap:4px;height:150px;margin-bottom:22px}
+.shelf .mark{transform-origin:50% 100%}.shelf .mark .ico{width:144px;height:144px;margin-bottom:-12px}
+.thing .ico{width:52px;height:52px;margin-bottom:-3px;transform-origin:50% 100%;filter:brightness(0);opacity:.2}
+.thing.on .ico{filter:none;opacity:1}.thing .telegram{margin-bottom:-5px}
 .persona{display:flex;align-items:center;gap:16px;text-align:left}.persona .mark .ico{width:84px;height:84px}
 .says{flex:1;min-height:92px;background:#eafffb;color:#06302c;border-radius:20px 20px 20px 5px;padding:12px 16px}.says small{color:#3d6b65;font-size:12px}.says p{color:inherit;margin:2px 0 0;font-size:16px}
 .voice{display:flex;align-items:center;gap:12px;margin:0;padding:12px 16px;font-size:14px;color:var(--soft)}.voice .ico{flex:none}.voice.off .ico{filter:grayscale(1);opacity:.5}
@@ -95,13 +91,14 @@ button,a.plain,.tile{transition:transform .15s,background-color .2s,border-color
 button:active,a.plain:active{transform:scale(.96)}
 nav button:active{transform:scale(.9)}
 .list button:hover .tile{transform:scale(1.08)}
-/* Anditu breathes and blinks; sparks run only along linked wires */
-.body{animation:float 4s ease-in-out infinite}
+/* Anditu breathes from the feet up, blinks, and now and then glances at what is on the shelf */
+.ico .body{transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite}
+.asleep .body{animation-duration:6s}
 .open{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
-.logo .body,.empty .body{animation:none}
-.on .spark{opacity:1;animation:run 2.6s linear infinite}
-#wire1 .spark{animation-delay:.8s}#wire2 .spark{animation-delay:1.6s}
-.nodes .on .ico{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+#hero .look{animation:glance 9s 2s infinite}
+.logo .body{animation:none!important}
+.thing.on .ico{animation:land .75s backwards}
+.mark~.thing.on .ico{animation-delay:.12s}.mark~.thing~.thing.on .ico{animation-delay:.24s}
 .says p{animation:rise .3s both}
 /* each icon has its own small move, played when its tab or row is picked */
 .ico g{transform-box:fill-box;transform-origin:center}
@@ -111,9 +108,10 @@ nav button:active{transform:scale(.9)}
 .step[open] .pop,.theme .pop{animation:pop .45s .1s cubic-bezier(.3,1.6,.5,1) both}.step[open] .swing{animation:swing .6s}
 .theme .ico{animation:turn .45s cubic-bezier(.3,1.4,.5,1)}
 @media(hover:hover){summary:hover .tile{transform:rotate(-6deg) scale(1.06)}.chips button:hover{border-color:var(--teal)}.main:hover{transform:translateY(-1px)}}
-@keyframes float{50%{transform:translateY(-2.500px)}}
+@keyframes breathe{50%{transform:scale(1.012,.975)}}
+@keyframes glance{0%,52%,100%{translate:0}56%,66%{translate:-4px 1px}71%,86%{translate:4px 1px}91%{translate:0}}
+@keyframes land{0%{transform:translateY(-170px) rotate(-14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}45%{transform:scale(1.22,.72)}62%{transform:translateY(-14px) scale(.95,1.06) rotate(4deg)}78%{transform:scale(1.07,.93)}90%{transform:scale(.99,1.02)}}
 @keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
-@keyframes run{to{stroke-dashoffset:-100}}
 @keyframes from-left{from{transform:translateX(-9px)}}
 @keyframes from-right{from{transform:translateX(9px)}}
 @keyframes hop{40%{transform:translateY(-6px)}}
@@ -122,7 +120,7 @@ nav button:active{transform:scale(.9)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @keyframes pop{from{opacity:0;transform:scale(.5)}}
 @keyframes fade{from{opacity:0}}
-@media(max-width:350px){#hero .mark .ico{width:80px;height:80px}}
+@media(max-width:350px){.shelf .mark .ico{width:108px;height:108px;margin-bottom:-9px}.thing .ico{width:42px;height:42px}}
 @media(min-width:860px){
   nav{top:0;right:auto;width:230px;display:flex;flex-direction:column;gap:4px;padding:24px 14px;border:0;border-right:1px solid var(--line)}
   nav button{flex-direction:row;gap:12px;height:52px;font-size:15px;padding:0 14px}
@@ -135,8 +133,7 @@ nav button:active{transform:scale(.9)}
 }
 @media(min-width:1080px){
   #connect:not([hidden]),#prompt:not([hidden]){display:grid;grid-template-columns:380px 1fr;gap:28px;align-items:start}
-  .hero{padding:36px 24px 34px;margin:0}
-  #hero .mark{top:38px}
+  .hero{padding:34px 24px;margin:0}
   .persona{flex-direction:column;text-align:center}.persona .mark .ico{width:150px;height:150px}.says{width:100%;border-radius:20px}
   #peopleList{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   #peopleList button{padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--card)}#peopleList .empty{grid-column:1/-1}
