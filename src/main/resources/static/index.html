@@ -7,11 +7,17 @@
 <title>Anditu</title>
 <link rel="icon" href="icons/anditu.svg">
 <link rel="stylesheet" href="app.css">
+<script src="icons.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="teal" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="#5fe3cf"/><stop offset="1" stop-color="#14a08f"/></linearGradient>
+  <linearGradient id="deep" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="#1c8f81"/><stop offset="1" stop-color="#0b5a51"/></linearGradient>
+  <linearGradient id="amber" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="#ffd982"/><stop offset="1" stop-color="#f59a2e"/></linearGradient>
+</defs></svg>
 <form id="login" class="screen">
-  <img class="mark" src="icons/anditu.svg" alt="">
+  <div class="mark awake" data-icon="anditu"></div>
   <h1>Anditu</h1>
   <p class="soft">Enter your dashboard password. It is in the .env file on your server.</p>
   <input id="password" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required>
@@ -20,45 +26,56 @@
 
 <div id="app" hidden>
   <nav aria-label="Sections">
-    <b class="brand"><img class="logo" src="icons/anditu.svg" alt="">Anditu</b>
-    <button type="button" data-tab="connect"><img class="ico" src="icons/connect.svg" alt="">Connect</button>
-    <button type="button" data-tab="people"><img class="ico" src="icons/people.svg" alt="">People</button>
-    <button type="button" data-tab="prompt"><img class="ico" src="icons/prompt.svg" alt="">Prompt</button>
+    <i class="pill" aria-hidden="true"></i>
+    <b class="brand"><span class="logo awake" data-icon="anditu"></span>Anditu</b>
+    <button type="button" data-tab="connect" data-icon="connect">Connect</button>
+    <button type="button" data-tab="people" data-icon="people">People</button>
+    <button type="button" data-tab="prompt" data-icon="prompt">Prompt</button>
   </nav>
 
   <header class="top">
-    <b class="name"><img class="logo" src="icons/anditu.svg" alt="">Anditu</b>
-    <button type="button" id="theme" class="theme"><img class="ico" src="icons/moon.svg" alt=""><span></span></button>
+    <b class="name"><span class="logo awake" data-icon="anditu"></span>Anditu</b>
+    <button type="button" id="theme" class="theme"><i></i><span></span></button>
   </header>
 
   <main>
     <section id="connect">
-      <h2 id="headline">Set up Anditu</h2>
-      <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-
+      <div class="hero" id="hero">
+        <svg class="wires" viewBox="0 0 320 200" aria-hidden="true">
+          <g id="wire0"><path class="rail" d="M50 158C50 110 90 82 136 76"/><path class="spark" d="M50 158C50 110 90 82 136 76" pathLength="100"/></g>
+          <g id="wire1"><path class="rail" d="M160 158V104"/><path class="spark" d="M160 158V104" pathLength="100"/></g>
+          <g id="wire2"><path class="rail" d="M270 158C270 110 230 82 184 76"/><path class="spark" d="M270 158C270 110 230 82 184 76" pathLength="100"/></g>
+        </svg>
+        <div class="mark" data-icon="anditu"></div>
+        <div class="nodes" aria-hidden="true"><i data-icon="whatsapp"></i><i data-icon="telegram"></i><i data-icon="owner"></i></div>
+        <h2 id="headline">Set up Anditu</h2>
+        <p id="subline"></p>
+      </div>
+      <div class="side">
       <div class="group">
       <details class="step" id="stepWa">
-        <summary><img class="tile" src="icons/whatsapp.svg" alt=""><span><b>WhatsApp</b><small></small></span></summary>
+        <summary><i class="tile" data-icon="whatsapp"></i><span><b>WhatsApp</b><small></small></span></summary>
         <p class="soft">Use a spare number. It becomes Anditu's own WhatsApp.</p>
         <form id="wa"><input id="phone" inputmode="tel" aria-label="Anditu's number with country code" placeholder="220 700 0000" required><button class="main">Get pairing code</button></form>
         <div id="waResult" hidden><div class="boxes" id="waCode"></div><p class="soft">On that phone open WhatsApp, Linked devices, Link a device, then Link with phone number.</p></div>
       </details>
 
       <details class="step" id="stepTg">
-        <summary><img class="tile" src="icons/telegram.svg" alt=""><span><b>Telegram</b><small></small></span></summary>
+        <summary><i class="tile" data-icon="telegram"></i><span><b>Telegram</b><small></small></span></summary>
         <p class="soft">Make a bot with @BotFather and paste its token.</p>
         <form id="tg"><input id="token" type="password" autocomplete="off" aria-label="Bot token" placeholder="Bot token" required><button class="main">Save bot</button></form>
       </details>
 
       <details class="step" id="stepMe">
-        <summary><img class="tile" src="icons/key.svg" alt=""><span><b>Your own phone</b><small></small></span></summary>
+        <summary><i class="tile" data-icon="owner"></i><span><b>Your own phone</b><small></small></span></summary>
         <p class="soft">Send Anditu this code from your WhatsApp or Telegram. Whoever sends it gets full control.</p>
         <div id="pairResult" hidden><div class="code" id="pairCode"></div><div class="actions"><button type="button" class="plain" id="copy">Copy</button><a class="plain" id="open" target="_blank" rel="noopener">Open in Telegram</a></div></div>
         <button type="button" class="main" id="pair">Get my code</button>
         <ul class="list" id="owners"></ul>
       </details>
       </div>
-      <p class="soft" id="voice"></p>
+      <p class="voice" data-icon="mic"><span id="voice"></span></p>
+      </div>
     </section>
 
     <section id="people">
@@ -68,13 +85,17 @@
     </section>
 
     <section id="prompt">
-      <div class="persona"><img class="mark" src="icons/anditu.svg" alt=""><h2>Anditu</h2><p class="soft">Tell it how to behave.</p></div>
+      <div class="hero persona">
+        <div class="mark awake" data-icon="anditu"></div>
+        <div class="says"><small>Example reply</small><p id="example"></p></div>
+      </div>
       <form id="promptForm">
+        <h2>How should it talk?</h2>
         <div class="chips" role="group" aria-label="Quick styles">
-          <button type="button" data-style="Keep replies short and use plain words.">Short and plain</button>
-          <button type="button" data-style="Be warm and friendly.">Friendly</button>
-          <button type="button" data-style="Be polite and formal.">Formal</button>
-          <button type="button" data-style="Reply in the language the person writes in.">Their language</button>
+          <button type="button" data-icon="quick" data-style="Keep replies short and use plain words." data-example="He is at work. Back at 5." aria-pressed="false">Short and plain</button>
+          <button type="button" data-icon="friendly" data-style="Be warm and friendly." data-example="Hi! So good to hear from you. He is at work, back around 5!" aria-pressed="false">Friendly</button>
+          <button type="button" data-icon="formal" data-style="Be polite and formal." data-example="Good afternoon. He is at work at the moment and returns at 5." aria-pressed="false">Formal</button>
+          <button type="button" data-icon="language" data-style="Reply in the language the person writes in." data-example="Bonjour ! Il est au travail, il rentre vers 17 h." aria-pressed="false">Their language</button>
         </div>
         <label for="style">How it talks to everyone</label><textarea id="style" maxlength="4000"></textarea>
         <label for="about">About you, used only when it talks to you</label><textarea id="about" maxlength="4000"></textarea>
@@ -88,8 +109,8 @@
   <form id="person">
     <header><h3 id="sheetTitle">Add person</h3><button type="button" class="plain" id="close">Close</button></header>
     <div class="choice">
-      <label><input type="radio" name="channel" value="whatsapp" checked><span><img class="ico" src="icons/whatsapp.svg" alt="">WhatsApp</span></label>
-      <label><input type="radio" name="channel" value="telegram"><span><img class="ico" src="icons/telegram.svg" alt="">Telegram</span></label>
+      <label><input type="radio" name="channel" value="whatsapp" checked><span data-icon="whatsapp">WhatsApp</span></label>
+      <label><input type="radio" name="channel" value="telegram"><span data-icon="telegram">Telegram</span></label>
     </div>
     <label for="number">Number, or numeric Telegram id</label><input id="number" inputmode="tel" required>
     <label for="note">How to reply to them</label><textarea id="note" maxlength="500" placeholder="If she asks where I am, say I'm at work."></textarea>
