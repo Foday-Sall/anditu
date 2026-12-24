@@ -1,82 +1,132 @@
+<div align="center">
+
+<img src="docs/anditu.svg" width="120" alt="">
+
 # Anditu
 
-A personal AI agent that lives on your VPS, powered by Claude Code. Talk to it on **WhatsApp** or **Telegram**;
-it does the work itself (install things, edit files, run commands, search the web), remembers everything across
-both channels, reads your photos, files and voice notes, sends files back, and can answer your contacts on your behalf. Written in Java 21 and Spring Boot, shipped as one
-jar.
+**Your own AI agent, on your own server.**<br>
+Text it on WhatsApp or Telegram. It does the work and remembers everything.
 
-*Anditu* is from Fula, the stem of the verb "to remember".
+[![Tests](https://github.com/Foday-Sall/anditu/actions/workflows/ci.yml/badge.svg)](https://github.com/Foday-Sall/anditu/actions/workflows/ci.yml)
 
-## How it works
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png">
+  <img src="docs/dashboard.png" width="860" alt="The Anditu dashboard, with sample data">
+</picture>
 
-```
-WhatsApp (GOWA) --webhook--\                          /-- claude -p (owner: one shared session, all tools)
-                            >-- durable queue --> Agent
-Telegram (long poll) ------/        |                 \-- claude -p (each guest: no tools)
-                                    +-- SQLite: messages + FTS5 search, facts, tasks
-```
+</div>
 
-- **One memory, many channels.** Every message from every channel goes into one SQLite table tagged with its
-  channel and time. The owner talks to one Claude session, so what you said on WhatsApp is known on Telegram.
-- **Answers go where you asked.** A scheduled task remembers the channel it was created on (or the one you name:
-  `@telegram`, `@whatsapp`), so "reply in 5 minutes" on WhatsApp lands on WhatsApp even if you moved to Telegram.
-- **Safety in code, not in the prompt.** Every Bash command and file edit asks you "yes or no" on your phone first
-  and fails closed; some commands are denied outright (`Rules.java`); secrets and your numbers are stripped from
-  every outgoing message (`Guard.java`); contacts get a Claude with no tools at all.
-- **Files and apps.** Ask for a file and it is sent to you; say "reply on Telegram" from WhatsApp and it does.
-- **The allow list lives on the dashboard only.** Add a WhatsApp number there and it can talk to a no-tools Claude that
-  follows your instructions for that person. It cannot be changed from a chat. Anyone else gets no answer; you are told
-  that they wrote.
-- **You stay in control.** You see and approve each message you ask it to send (once, when you schedule it for later).
-  Send `stop` to halt all of it, `start` to resume.
-- **Replies feel natural.** Contacts see "typing..." and get short, texting-style answers.
-- **Crash-safe.** A message is saved to the queue before work starts and replayed after a restart, in order.
-- **Your tools from chat.** The agent can search everything said on both channels, save facts, list and cancel
-  scheduled tasks, say who was talked to, and message a number now or later (`fri 09:00`, `2026-12-31 09:00`).
-  It hears what contacts wrote since your last message. Send `/new` to start a fresh session; messages and facts stay.
-- **Light on a small VPS.** At most `ANDITU_MAX_LIVE` claude processes stay warm (default 3, about 200 MB each).
+## What it does
 
-## Run it
+- **Works for you.** Installs things, edits files, runs commands and searches the web.
+- **Asks first.** Every command and file change waits for your "yes" on your phone.
+- **Remembers.** WhatsApp and Telegram share one memory, and you can search all of it.
+- **Understands more than text.** Send photos, files and voice notes. It can send files back.
+- **Answers people for you.** Only the numbers you add on the dashboard, the way you tell it to.
+- **Works later.** "Text Gran happy birthday on Friday at 9."
 
-```bash
-bash scripts/setup.sh           # writes .env; owner ids and the bot token can be set on the dashboard
-docker compose up -d            # WhatsApp bridge
-bash scripts/pair.sh 2207xxxxxxx   # prints a pairing code, no QR (a spare SIM lets you chat on WhatsApp too)
-java -jar anditu.jar            # or: mvn spring-boot:run
-```
+*Anditu* comes from a Fula word meaning "to remember".
 
-On the VPS (needs JDK 21 and Maven): `mvn -DskipTests package`, then `java -jar target/anditu.jar`.
-For a service, copy the jar to `/opt/anditu/anditu.jar` and use `deploy/anditu.service`.
+## Tech stack
 
-Voice notes are transcribed on the VPS by `scripts/transcribe.py` (`pip install faster-whisper`, set
-`ANDITU_TRANSCRIBE`). Photos and files are kept for 7 days in `data/work/media`.
+| | | |
+|:-:|---|---|
+| <img src="docs/stack/claude.svg" width="32" alt=""> | **Claude Code** | The brain that does the work |
+| <img src="docs/stack/openjdk.svg" width="32" alt=""> | **Java 21** | The language |
+| <img src="docs/stack/springboot.svg" width="32" alt=""> | **Spring Boot 3** | The app that runs all day |
+| <img src="docs/stack/sqlite.svg" width="32" alt=""> | **SQLite** | Memory, search and tasks in one file |
+| <img src="docs/stack/whatsapp.svg" width="32" alt=""> | **WhatsApp** | Through [GOWA](https://github.com/aldinokemal/go-whatsapp-web-multidevice) |
+| <img src="docs/stack/telegram.svg" width="32" alt=""> | **Telegram** | Through a bot you own |
+| <img src="docs/stack/docker.svg" width="32" alt=""> | **Docker** | Runs the WhatsApp bridge |
+| <img src="docs/stack/javascript.svg" width="32" alt=""> | **HTML, CSS, JavaScript** | The dashboard, with no framework |
+| <img src="docs/stack/python.svg" width="32" alt=""> | **Python + Whisper** | Turns voice notes into text (optional) |
+| <img src="docs/stack/githubactions.svg" width="32" alt=""> | **GitHub Actions** | Tests every change and builds the app |
 
-## Admins
+## Deploy
 
-Give Anditu its own WhatsApp number. On the dashboard add up to two trusted admins per app: type a WhatsApp number, or for
-Telegram paste the bot token and press "Make me admin". Admins get the full agent on your server (commands still ask them
-for a yes). They share one memory.
+You need an **Ubuntu 24.04** server with 2 GB of memory (4 GB is better), a **Claude** account, and a spare SIM or a Telegram bot.
 
-## Dashboard
-
-One page to pair WhatsApp and Telegram, choose who may text it, say if they are male or female, give instructions per person and edit the prompt.
-It only answers on the server itself, so reach it through an SSH tunnel from your computer:
+**1. Install.** On the server, as your normal user:
 
 ```bash
-ssh -L 8088:127.0.0.1:8088 ubuntu@YOUR_SERVER   # then open http://localhost:8088
+curl -fsSL https://raw.githubusercontent.com/Foday-Sall/anditu/main/scripts/install.sh | bash
 ```
 
-First install: `bash scripts/setup.sh` writes `.env` with fresh passwords and prints the dashboard one.
-Do not open port 8088 to the internet. If the server uses ufw, let only Docker reach it, or WhatsApp messages never arrive:
-`sudo ufw allow from 172.16.0.0/12 to any port 8088 proto tcp`
+It shows your dashboard password. Save it.
 
-## Test
+**2. Sign in to Claude.** On the server:
 
-`mvn verify` runs unit tests and app tests against a fake `claude`: scheduling, channel routing, turn order, crash
-recovery, search, the owner's tools and the process cap.
+```bash
+~/.local/bin/claude
+```
 
-## Layout
+**3. Open the dashboard.** On your own computer:
 
-One small file per job under `src/main/java/gm/anditu`: `Agent` (pipeline), `Claude`/`Live` (sessions),
-`Memory`/`Queue`/`Tasks` (SQLite), `Rules`/`Guard`/`Approvals` (safety), `Telegram*`/`Whatsapp*` (channels),
-`Api` (local endpoints the agent uses), `Scheduler`/`When` (time triggers).
+```bash
+ssh -L 8088:127.0.0.1:8088 ubuntu@YOUR_SERVER
+```
+
+Keep that open, go to <http://localhost:8088> and follow the three steps: WhatsApp, Telegram, Admins.
+
+**4. Say hello** to it from your phone.
+
+To update later, run step 1 again. Your settings and memory stay.
+
+> [!IMPORTANT]
+> Never open port 8088 to the internet. The dashboard controls your server.
+
+## Good to know
+
+| Send this | What happens |
+|---|---|
+| `yes` or `no` | Answers when it asks for permission |
+| `stop` / `start` | Stops or restarts all messages to other people |
+| `/new` | Starts a fresh chat, and keeps the memory |
+
+GOWA is not an official WhatsApp app, and WhatsApp can block a number that uses it. Use a spare SIM, not your main number.
+
+<details>
+<summary><b>How it works inside</b></summary>
+
+```mermaid
+flowchart LR
+  W[WhatsApp] --> G[GOWA] --> Q[Queue]
+  T[Telegram] --> Q
+  Q --> A[Anditu]
+  A -->|you: all tools, asks first| C[Claude Code]
+  A -->|your contacts: no tools| D[Claude Code]
+  A <--> M[(SQLite memory)]
+```
+
+- A message is saved before work starts, so a restart loses nothing.
+- Passwords, keys and your own numbers are removed from its replies.
+- Strangers get no answer. You are told that they wrote.
+- Only the dashboard can add people, never a chat.
+
+</details>
+
+<details>
+<summary><b>Voice notes</b></summary>
+
+```bash
+sudo apt install -y python3-venv && python3 -m venv ~/whisper && ~/whisper/bin/pip install faster-whisper
+printf '#!/bin/sh\nexec %s/whisper/bin/python /opt/anditu/scripts/transcribe.py "$1"\n' "$HOME" > ~/whisper/hear && chmod +x ~/whisper/hear
+sed -i "s|^ANDITU_TRANSCRIBE=.*|ANDITU_TRANSCRIBE=$HOME/whisper/hear|" /opt/anditu/.env
+sudo systemctl restart anditu
+```
+
+</details>
+
+<details>
+<summary><b>Change the code</b></summary>
+
+`mvn verify` runs all the tests with a pretend Claude, so it costs nothing. All settings are explained in `.env.example`.
+
+| Folder | What is in it |
+|---|---|
+| `src/main/java/gm/anditu` | The app, one small file per job |
+| `src/main/resources/static` | The dashboard |
+| `scripts` | Install, setup and voice |
+| `brain` | How it talks and what it knows about you |
+
+</details>
