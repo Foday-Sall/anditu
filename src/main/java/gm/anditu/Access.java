@@ -42,9 +42,14 @@ public class Access {
       return Optional.of(new Inbound(channel, rawId, id, name, true, "We were just paired from the dashboard. Say hello."));
     }
     boolean owner = owners(channel).contains(id);
-    // a contact is someone listed in .env, or someone the owner gave instructions for
-    if (!owner && !guests.contains(channel + ":" + id) && memory.fact(noteKey(channel, id)).isBlank()) return Optional.empty();
+    if (!owner && !isListed(channel, id)) return Optional.empty();
     return Optional.of(new Inbound(channel, rawId, id, name, owner, text));
+  }
+
+  /** The allow list: people in .env or given instructions by the owner, on WhatsApp only. Nobody else is ever answered. */
+  boolean isListed(String channel, String rawId) {
+    if (!"whatsapp".equals(channel)) return false;
+    return guests.contains(channel + ":" + clean(rawId)) || !memory.fact(noteKey(channel, rawId)).isBlank();
   }
 
   static String noteKey(String channel, String rawId) {

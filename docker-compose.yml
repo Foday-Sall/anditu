@@ -2,7 +2,7 @@
 # Pair it with a code (no QR): bash scripts/pair.sh
 services:
   gowa:
-    image: aldinokemal2104/go-whatsapp-web-multidevice:latest
+    image: aldinokemal2104/go-whatsapp-web-multidevice:v10.9.0
     container_name: anditu-gowa
     restart: unless-stopped
     command: >-

@@ -11,7 +11,7 @@
 <script src="portraits.js" defer></script>
 <script src="app.js" defer></script>
 </head>
-<body class="no-telegram">
+<body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35b3a2"/><stop offset="0.45" stop-color="#138475"/><stop offset="1" stop-color="#0a5a50"/></linearGradient>
   <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f9fa"/><stop offset="0.3" stop-color="#a7b2b6"/><stop offset="0.5" stop-color="#e6ecee"/><stop offset="0.75" stop-color="#8a969a"/><stop offset="1" stop-color="#5f6b6f"/></linearGradient>
@@ -60,7 +60,7 @@
         <div class="shelf" aria-hidden="true">
           <i class="thing" data-icon="whatsapp"></i>
           <div class="mark" data-icon="anditu"></div>
-          <i class="thing tg" data-icon="telegram"></i>
+          <i class="thing" data-icon="telegram"></i>
           <i class="thing" data-icon="owner"></i>
         </div>
         <h2 id="headline">Set up Anditu</h2>
@@ -75,7 +75,7 @@
         <div id="waResult" hidden><div class="boxes" id="waCode"></div><p class="soft">On that phone open WhatsApp, Linked devices, Link a device, then Link with phone number.</p></div>
       </details>
 
-      <details class="step tg" id="stepTg">
+      <details class="step" id="stepTg">
         <summary><i class="tile" data-icon="telegram"></i><span><b>Telegram</b><small></small></span></summary>
         <p class="soft">Make a bot with @BotFather and paste its token.</p>
         <form id="tg"><input id="token" type="password" autocomplete="off" aria-label="Bot token" placeholder="Bot token" required><button class="main">Save bot</button></form>
@@ -83,7 +83,7 @@
 
       <details class="step" id="stepMe">
         <summary><i class="tile" data-icon="owner"></i><span><b>Your own phone</b><small></small></span></summary>
-        <p class="soft">Send Anditu this code from your WhatsApp<span class="tg"> or Telegram</span>. Whoever sends it gets full control.</p>
+        <p class="soft">Send Anditu this code from your WhatsApp or Telegram. Whoever sends it gets full control.</p>
         <div id="pairResult" hidden><div class="code" id="pairCode"></div><div class="actions"><button type="button" class="plain" id="copy">Copy</button><a class="plain" id="open" target="_blank" rel="noopener">Open in Telegram</a></div></div>
         <button type="button" class="main" id="pair">Get my code</button>
         <ul class="list" id="owners"></ul>
@@ -123,17 +123,13 @@
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <form id="person">
     <header><h3 id="sheetTitle">Add person</h3><button type="button" class="plain" id="close">Close</button></header>
-    <div class="choice tg">
-      <label><input type="radio" name="channel" value="whatsapp" checked><span data-icon="whatsapp">WhatsApp</span></label>
-      <label><input type="radio" name="channel" value="telegram"><span data-icon="telegram">Telegram</span></label>
-    </div>
     <fieldset class="gender">
       <legend>Who is it?</legend>
       <label><input type="radio" name="gender" value="male"><span data-person="male">Male</span></label>
       <label><input type="radio" name="gender" value="female"><span data-person="female">Female</span></label>
     </fieldset>
     <p class="soft" id="genderHint"></p>
-    <label for="number">Number with country code<span class="tg">, or numeric Telegram id</span></label><input id="number" inputmode="tel" required>
+    <label for="number">WhatsApp number, with country code</label><input id="number" inputmode="tel" required>
     <label for="note">How to reply to them</label><textarea id="note" maxlength="500" placeholder="If she asks where I am, say I'm at work."></textarea>
     <button class="main">Save</button>
     <button type="button" class="plain danger" id="remove">Remove person</button>

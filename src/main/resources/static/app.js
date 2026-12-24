@@ -41,7 +41,6 @@ function edit(person) {
   $('sheetTitle').textContent = person ? 'Edit person' : 'Add person';
   $('remove').hidden = !person;
   if (person) {
-    $('person').elements.channel.value = person.channel;
     $('person').elements.gender.value = person.gender;
     $('number').value = person.number;
     $('note').value = person.note;
@@ -76,7 +75,6 @@ async function load(first) {
   const s = await api('/state');
   $('login').hidden = true;
   $('app').hidden = false;
-  document.body.classList.toggle('no-telegram', !s.telegramOn);
   const owners = ['whatsapp', 'telegram'].flatMap(c => s.owners[c].map(n => [c, n]));
   const done = [s.whatsapp, s.telegram, owners.length > 0];
   step('stepWa', done[0], done[0] ? 'Linked' : 'Not linked yet');
@@ -85,26 +83,25 @@ async function load(first) {
   const things = document.querySelectorAll('.thing');
   if (done.some((isDone, i) => isDone && !things[i].classList.contains('on'))) knock();
   done.forEach((isDone, i) => things[i].classList.toggle('on', isDone));
-  const needed = s.telegramOn ? done : [done[0], done[2]];
-  const left = needed.filter(d => !d).length;
+  const left = done.filter(d => !d).length;
   $('hero').classList.remove('asleep', 'awake', 'happy');
-  $('hero').classList.add(left === needed.length ? 'asleep' : left ? 'awake' : 'happy');
+  $('hero').classList.add(left === 3 ? 'asleep' : left ? 'awake' : 'happy');
   $('headline').textContent = left ? left + (left > 1 ? ' steps left' : ' step left') : 'Anditu is ready';
-  $('subline').textContent = left === needed.length ? 'Link WhatsApp to switch it on.' : left ? 'Almost there.' : 'Text it from your phone any time.';
+  $('subline').textContent = left === 3 ? 'Connect an app to switch it on.' : left ? 'Almost there.' : 'Text it from your phone any time.';
   $('voice').textContent = s.voice ? 'Voice notes are on.' : 'Voice notes are off. Set ANDITU_TRANSCRIBE on the server.';
   $('voice').parentElement.classList.toggle('off', !s.voice);
   if (s.bot) $('open').dataset.bot = s.bot;
   $('owners').replaceChildren(...owners.map(([channel, number]) => item(channel, number, 'Tap to remove', () => {
     if (confirm('Remove ' + number + ' as owner?')) run(() => api('/owner/remove', {channel, number}));
   })));
-  $('peopleList').replaceChildren(...s.people.map(p => item(p.channel, p.number, p.note, () => edit(p), p.gender)));
+  $('peopleList').replaceChildren(...s.people.map(p => item('whatsapp', p.number, p.note, () => edit(p), p.gender)));
   if (!s.people.length) $('peopleList').append(make('li', {className: 'empty asleep', innerHTML: anditu() + '<p>Nobody yet. Only you can text Anditu.</p>'}));
   if (!first) return;
   $('style').value = s.style;
   $('about').value = s.about;
   showStyles();
   // on arrival, open the first thing still to do
-  if (!opened) ['stepWa', 'stepTg', 'stepMe'].some((id, i) => !done[i] && (i !== 1 || s.telegramOn) && ($(id).open = opened = true));
+  if (!opened) ['stepWa', 'stepTg', 'stepMe'].some((id, i) => !done[i] && ($(id).open = opened = true));
 }
 
 async function run(action, message) {
@@ -116,7 +113,7 @@ async function run(action, message) {
 }
 
 const onSubmit = (id, action, message) => $(id).onsubmit = e => { e.preventDefault(); run(action, message); };
-const person = () => ({channel: $('person').elements.channel.value, gender: $('person').elements.gender.value, number: $('number').value, note: $('note').value});
+const person = () => ({gender: $('person').elements.gender.value, number: $('number').value, note: $('note').value});
 
 $('login').onsubmit = async e => {
   e.preventDefault();

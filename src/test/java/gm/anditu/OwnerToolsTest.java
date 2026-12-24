@@ -39,7 +39,6 @@ class OwnerToolsTest {
 
   @DynamicPropertySource
   static void props(DynamicPropertyRegistry r) {
-    r.add("anditu.telegram-on", () -> "true");
     r.add("anditu.data-dir", DIR::toString);
     r.add("anditu.brain-dir", () -> DIR.resolve("brain").toString());
     r.add("anditu.claude-bin", () -> Path.of("src/test/resources/fake-claude.sh").toAbsolutePath().toString());
@@ -55,12 +54,14 @@ class OwnerToolsTest {
   @Autowired Claude claude;
   @Autowired Access access;
   @MockitoSpyBean Telegram telegram;
+  @MockitoSpyBean Whatsapp whatsapp;
   final List<String> sent = new CopyOnWriteArrayList<>();
 
   @BeforeEach
   void captureTelegram() {
     sent.clear();
     doAnswer(inv -> sent.add(inv.getArgument(0) + "|" + inv.getArgument(1))).when(telegram).send(any(), any());
+    doAnswer(inv -> sent.add(inv.getArgument(0) + "|" + inv.getArgument(1))).when(whatsapp).send(any(), any());
   }
 
   private static Inbound owner(String text) {
@@ -105,20 +106,32 @@ class OwnerToolsTest {
 
   @Test
   void theOwnerCanMessageAContact() throws Exception {
-    assertThat(post("/message/send", "channel", "Telegram", "to", "+777", "text", "running late")).isEqualTo("sent");
+    assertThat(post("/message/send", "channel", "WhatsApp", "to", "+777", "text", "running late")).isEqualTo("sent");
     assertThat(sent).contains("777|running late");
     assertThat(memory.search("running late", 5)).isNotEmpty();
     assertThat(post("/message/send", "channel", "fax", "to", "777", "text", "hi")).startsWith("not sent");
   }
 
   @Test
-  void anInstructionForANumberLetsItInAndBlankRemovesIt() throws Exception {
-    assertThat(access.admit("telegram", "888", "Gran", "hi")).isEmpty();
-    assertThat(post("/memory/fact", "key", "contact:telegram:888", "value", "x")).startsWith("not saved");
-    assertThat(post("/contact/note", "channel", "telegram", "to", "888", "note", "say I am at work")).isEqualTo("saved");
-    assertThat(access.admit("telegram", "888", "Gran", "hi")).hasValueSatisfying(in -> assertThat(in.owner()).isFalse());
-    assertThat(post("/contact/note", "channel", "telegram", "to", "888")).isEqualTo("removed");
-    assertThat(access.admit("telegram", "888", "Gran", "hi")).isEmpty();
+  void nobodyIsAddedFromAChat() throws Exception {
+    assertThat(post("/memory/fact", "key", "contact:whatsapp:2200000888", "value", "x")).startsWith("not saved");
+    assertThat(access.admit("whatsapp", "2200000888", "Gran", "hi")).isEmpty();
+  }
+
+  @Test
+  void stopPausesSendingUntilStart() throws Exception {
+    agent.submit(owner("stop"), "stop-1");
+    assertThat(post("/message/send", "channel", "whatsapp", "to", "2200000777", "text", "hi")).contains("paused");
+    agent.submit(owner("start"), "start-1");
+    assertThat(post("/message/send", "channel", "whatsapp", "to", "2200000777", "text", "hi")).isEqualTo("sent");
+  }
+
+  @Test
+  void aLaterMessageGoesOutByItselfAndShowsInTheChatList() throws Exception {
+    assertThat(post("/message/later", "to", "2200000666", "text", "happy day", "when", "+1s")).startsWith("scheduled");
+    for (int i = 0; i < 150 && sent.stream().noneMatch(t -> t.equals("2200000666|happy day")); i++) Thread.sleep(100);
+    assertThat(sent).contains("2200000666|happy day");
+    assertThat(get("/memory/chats?days=1")).contains("+2200000666");
   }
 
   @Test

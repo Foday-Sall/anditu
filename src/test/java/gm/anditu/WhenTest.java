@@ -31,6 +31,17 @@ class WhenTest {
     assertThat(parse("every 10m").repeatMs()).isEqualTo(600_000L);
   }
 
+  // time 0 is Thursday 1 January 1970
+  @Test
+  void weekdaysAndDates() {
+    assertThat(parse("fri 09:00").at()).isEqualTo(33 * 3_600_000L);
+    assertThat(parse("fri 09:00").repeatMs()).isNull();
+    assertThat(parse("every friday 09:00").repeatMs()).isEqualTo(604_800_000L);
+    assertThat(parse("1970-01-02 9:00").at()).isEqualTo(33 * 3_600_000L);
+    assertThat(parse("1969-12-31 09:00")).isNull();
+    assertThat(parse("1970-02-30 09:00")).isNull();
+  }
+
   @Test
   void garbageIsRejected() {
     assertThat(parse("whenever")).isNull();

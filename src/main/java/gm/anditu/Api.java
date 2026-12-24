@@ -26,18 +26,16 @@ class Api {
   private final Agent agent;
   private final Tasks tasks;
   private final ZoneId zone;
-  private final boolean telegramOn;
-  private final Claude claude;
+  private final Contacts contacts;
 
-  Api(Secret secret, Memory memory, Approvals approvals, Agent agent, Tasks tasks, Settings s, Claude claude) {
-    this.claude = claude;
+  Api(Secret secret, Memory memory, Approvals approvals, Agent agent, Tasks tasks, Settings s, Contacts contacts) {
+    this.contacts = contacts;
     this.secret = secret;
     this.memory = memory;
     this.approvals = approvals;
     this.agent = agent;
     this.tasks = tasks;
     this.zone = ZoneId.of(s.tz());
-    this.telegramOn = s.telegramOn();
   }
 
   @GetMapping("/health")
@@ -55,11 +53,19 @@ class Api {
     return hits.stream().map(h -> h.ts() + " [" + h.channel() + "] " + h.sender() + ": " + h.text()).collect(Collectors.joining("\n"));
   }
 
+  /** Who was talked to, one line per person per day. */
+  @RequestMapping(path = "/memory/chats", method = {RequestMethod.GET, RequestMethod.POST})
+  String chats(@RequestHeader(value = "X-Secret", required = false) String sec, @RequestParam(defaultValue = "1") int days) {
+    secret.check(sec);
+    List<String> lines = memory.chats(Math.clamp(days, 1, 90));
+    return lines.isEmpty() ? "nobody" : String.join("\n", lines);
+  }
+
   @PostMapping("/memory/fact")
   String fact(@RequestHeader(value = "X-Secret", required = false) String sec, @RequestParam String key, @RequestParam String value) {
     secret.check(sec);
-    // contact notes decide what strangers hear, so they only go through /contact/note, which asks the owner
-    if (key.startsWith("contact:")) return "not saved: use /contact/note";
+    // the allow list is only changed on the web dashboard
+    if (key.startsWith("contact:") || key.startsWith("gender:")) return "not saved: people are added on the web dashboard only";
     if (key.length() > 100 || value.length() > 500) return "not saved: keep a fact under 500 characters";
     memory.setFact(key, value);
     return "saved";
@@ -71,7 +77,8 @@ class Api {
     List<Tasks.Task> all = tasks.pending();
     if (all.isEmpty()) return "no scheduled tasks";
     return all.stream().map(t -> t.id() + ": " + WHEN.format(Instant.ofEpochMilli(t.runAt()).atZone(zone))
-        + (t.repeatMs() == null ? "" : " (every " + t.repeatMs() / 60_000 + " min)") + " @" + t.channel() + " :: " + t.prompt())
+        + (t.repeatMs() == null ? "" : " (every " + t.repeatMs() / 60_000 + " min)")
+        + ("send".equals(t.channel()) ? " send to +" + t.chatId() : " @" + t.channel()) + " :: " + t.prompt())
         .collect(Collectors.joining("\n"));
   }
 
@@ -87,27 +94,23 @@ class Api {
       @RequestParam String to, @RequestParam String text) {
     secret.check(sec);
     try {
-      agent.sendTo(channel.strip().toLowerCase(), to, text);
+      contacts.send(channel.strip().toLowerCase(), to, text);
       return "sent";
     } catch (RuntimeException e) {
       return "not sent: " + e.getMessage();
     }
   }
 
-  /** Not a memory call, so the gate asks the owner before it runs. */
-  @PostMapping("/contact/note")
-  String contactNote(@RequestHeader(value = "X-Secret", required = false) String sec, @RequestParam String channel,
-      @RequestParam String to, @RequestParam(defaultValue = "") String note) {
+  /** Asks once, now; the message then goes out at that time without asking again. */
+  @PostMapping("/message/later")
+  String later(@RequestHeader(value = "X-Secret", required = false) String sec, @RequestParam String to,
+      @RequestParam String text, @RequestParam("when") String at) {
     secret.check(sec);
-    String app = channel.strip().toLowerCase();
     String id = Access.clean(to);
-    if (!app.equals("whatsapp") && !app.equals("telegram") || id.isEmpty()) return "not saved: unknown channel or number";
-    if (app.equals("telegram") && !telegramOn) return "not saved: Telegram is switched off";
-    if (note.length() > 500) return "not saved: keep it under 500 characters";
-    memory.setFact(Access.noteKey(app, id), note.strip());
-    if (note.isBlank()) memory.setFact(Access.genderKey(app, id), "");
-    claude.restartContact(app + ":" + id);
-    return note.isBlank() ? "removed" : "saved";
+    var when = When.parse(at, zone, System.currentTimeMillis());
+    if (id.isEmpty() || text.isBlank() || when.isEmpty()) return "not scheduled: check the number, the text and the time";
+    tasks.add(when.get().at(), when.get().repeatMs(), "send", id, text);
+    return "scheduled for " + WHEN.format(Instant.ofEpochMilli(when.get().at()).atZone(zone));
   }
 
   @PostMapping("/internal/say")
@@ -129,6 +132,8 @@ class Api {
         var banned = Rules.violation(command);
         if (banned.isPresent()) return decision(false, banned.get());
         if (Rules.isMemoryCall(command)) return decision(true, "memory call");
+        // the owner must be able to read all of what they say yes to
+        if (command.length() > 1500) return decision(false, "command too long to show the owner, split it up");
         return ask(chatKey, "Bash: " + command);
       }
       String file = in.path("file_path").asText(in.path("notebook_path").asText(""));
@@ -139,7 +144,7 @@ class Api {
   }
 
   private Map<String, Object> ask(String chatKey, String what) {
-    String shown = Guard.redact(what.length() > 600 ? what.substring(0, 600) + "..." : what, List.of());
+    String shown = Guard.redact(what, List.of());
     return approvals.ask(chatKey, shown) ? decision(true, "owner approved") : decision(false, "owner did not approve");
   }
 

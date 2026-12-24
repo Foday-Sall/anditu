@@ -1,7 +1,6 @@
 package gm.anditu;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -42,7 +41,6 @@ class AdminTest {
 
   @Autowired TestRestTemplate rest;
   @Autowired Access access;
-  @Autowired Agent agent;
   @Autowired Context context;
 
   private ResponseEntity<String> call(HttpMethod method, String path, String password, Object body) {
@@ -71,15 +69,6 @@ class AdminTest {
     call(HttpMethod.POST, "/person/remove", "correct-horse", person);
     assertThat(access.admit("whatsapp", "2207001111", "Gran", "hi")).isEmpty();
     assertThat(context.build("whatsapp:2207001111", false, true)).doesNotContain("is a woman");
-  }
-
-  @Test
-  void telegramIsOffUnlessSwitchedOn() {
-    assertThat(call(HttpMethod.GET, "/state", "correct-horse", null).getBody()).contains("\"telegramOn\":false");
-    var person = Map.of("channel", "telegram", "number", "4242", "note", "hi");
-    assertThat(call(HttpMethod.POST, "/person", "correct-horse", person).getStatusCode().value()).isEqualTo(400);
-    assertThatThrownBy(() -> agent.sendTo("telegram", "4242", "hi")).isInstanceOf(IllegalArgumentException.class);
-    assertThat(context.build("owner", true, true)).contains("Telegram is switched off");
   }
 
   @Test

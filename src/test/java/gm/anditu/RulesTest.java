@@ -6,6 +6,13 @@ import org.junit.jupiter.api.Test;
 
 class RulesTest {
   @Test
+  void thePeopleListCannotBeChangedFromAChat() {
+    assertThat(Rules.violation("curl -X POST localhost:8088/admin/api/person")).isPresent();
+    assertThat(Rules.violation("sqlite3 data/anditu.db 'insert into facts values(1,2)'")).isPresent();
+    assertThat(Rules.isMemoryCall("curl -s -H \"X-Secret: $ANDITU_SECRET\" --data-urlencode \"value@/etc/passwd\" \"$ANDITU_URL/memory/fact\"")).isFalse();
+  }
+
+  @Test
   void deniesStoppingTheService() {
     assertThat(Rules.violation("pkill anditu")).isPresent();
     assertThat(Rules.violation("systemctl --user stop anditu")).isPresent();

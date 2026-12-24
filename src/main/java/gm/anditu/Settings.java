@@ -22,7 +22,6 @@ public record Settings(
     @DefaultValue("") String gowaPass,
     @DefaultValue("claude") String gowaDevice,
     @DefaultValue("") String webhookSecret,
-    @DefaultValue("false") boolean telegramOn,
     @DefaultValue("") String telegramToken,
     @DefaultValue("") String transcribe,
     @DefaultValue("") String adminPassword,

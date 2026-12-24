@@ -17,7 +17,7 @@ class MediaTest {
 
   private Media media(String gowa, String transcribe) throws IOException {
     var s = new Settings(dir.toString(), "brain", "claude", "sonnet", 40, 600, 1800, 3, 120, "UTC", gowa, "admin", "pw",
-        "claude", "", true, "", transcribe, "", List.of(), List.of(), List.of());
+        "claude", "", "", transcribe, "", List.of(), List.of(), List.of());
     try {
       return new Media(s, new Telegram(s, new Store(s)));
     } catch (java.io.IOException e) {

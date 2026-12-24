@@ -11,13 +11,11 @@ import org.springframework.stereotype.Component;
 @Component
 class TelegramPoller {
   private static final Logger log = LoggerFactory.getLogger(TelegramPoller.class);
-  private final Settings s;
   private final Telegram telegram;
   private final Access access;
   private final Agent agent;
 
-  TelegramPoller(Settings s, Telegram telegram, Access access, Agent agent) {
-    this.s = s;
+  TelegramPoller(Telegram telegram, Access access, Agent agent) {
     this.telegram = telegram;
     this.access = access;
     this.agent = agent;
@@ -25,7 +23,7 @@ class TelegramPoller {
 
   @EventListener(ApplicationReadyEvent.class)
   void start() {
-    if (s.telegramOn()) Thread.startVirtualThread(this::loop);
+    Thread.startVirtualThread(this::loop);
   }
 
   private void loop() {

@@ -42,10 +42,13 @@ public class Agent {
   private final Media media;
   private final Map<String, Channel> channels;
   private final Telegram telegram;
+  private final Contacts contacts;
   private final Map<String, CompletableFuture<?>> tails = new ConcurrentHashMap<>();
 
   public Agent(Memory memory, Claude claude, Approvals approvals, Tasks tasks, Queue queue, Secret secret, Access access,
-      Settings s, List<Channel> channels, Media media, Telegram telegram) {
+      Settings s, List<Channel> channels, Media media, Telegram telegram,
+      Contacts contacts) {
+    this.contacts = contacts;
     this.media = media;
     this.memory = memory;
     this.claude = claude;
@@ -55,31 +58,34 @@ public class Agent {
     this.secret = secret;
     this.access = access;
     this.s = s;
-    this.channels = channels.stream().filter(c -> s.telegramOn() || c != telegram).collect(Collectors.toMap(Channel::name, Function.identity()));
+    this.channels = channels.stream().collect(Collectors.toMap(Channel::name, Function.identity()));
     this.telegram = telegram;
   }
 
   /** Entry for chat channels: answer a waiting yes/no, else save to the queue and work in the background. */
   public void submit(Inbound in, String dedupe) {
+    if (stopOrStart(in)) return;
     if (in.media() == null && approvals.answer(in)) return;
     long id = queue.add(dedupe, in.toJson().toString());
     if (id >= 0) inOrder(in.chatKey(), () -> deliver(id, in));
+  }
+
+  /** "stop" from the owner pauses everything that reaches other people, even mid-question; "start" resumes. */
+  private boolean stopOrStart(Inbound in) {
+    if (!in.owner() || in.media() != null || "scheduler".equals(in.senderId())) return false;
+    String word = in.text().strip().toLowerCase().replaceAll("^/|[.!]+$", "");
+    boolean stop = "stop".equals(word);
+    if (!stop && !("start".equals(word) && contacts.paused())) return false;
+    contacts.pause(stop);
+    approvals.answer(in);
+    send(in.channel(), in.chatId(), stop ? "Stopped. I will not message or answer anyone else until you say start." : "Started again.");
+    return true;
   }
 
   /** Runs one message and waits for the reply (used by the local /internal/say endpoint). */
   public String ask(Inbound in) {
     if (approvals.answer(in)) return "ok";
     return inOrder(in.chatKey(), () -> turn(in)).join().text();
-  }
-
-  /** The owner's agent messages a contact. The gate already got the owner's yes for this exact command. */
-  public void sendTo(String channel, String to, String text) {
-    Channel c = channels.get(channel);
-    String id = Access.clean(to);
-    if (c == null || c instanceof Cli || id.isEmpty()) throw new IllegalArgumentException("unknown channel or number");
-    String safe = Guard.redact(text, List.of(secret.value()));
-    c.send(id, safe);
-    memory.log(channel, id, "anditu", "agent", "out", safe);
   }
 
   /** Messages that were saved but not answered before a crash or restart are picked up again, in order. */
@@ -104,7 +110,14 @@ public class Agent {
 
   private Void deliver(long id, Inbound in) {
     try {
-      send(in, turn(in));
+      if (!in.owner() && (!mayAnswer(in) || !contacts.underLimit())) {
+        // not answered, but kept so the owner can still find it
+        memory.log(in.channel(), in.chatId(), in.name(), "guest", "in", in.text());
+        if (mayAnswer(in)) contacts.limitReached();
+        return null;
+      }
+      Reply reply = turn(in);
+      if (mayAnswer(in)) send(in, reply); // they may have been removed, or stop said, while Claude was thinking
     } catch (RuntimeException e) {
       log.error("turn failed: {}", e.toString());
       if (in.owner()) send(in.channel(), in.chatId(), "Anditu hit an error (" + e.getClass().getSimpleName() + "). Please try again.");
@@ -112,6 +125,10 @@ public class Agent {
       queue.done(id);
     }
     return null;
+  }
+
+  private boolean mayAnswer(Inbound in) {
+    return in.owner() || access.isListed(in.channel(), in.chatId()) && !contacts.paused();
   }
 
   private Reply turn(Inbound in) {
@@ -131,7 +148,7 @@ public class Agent {
         : plain(in, Reply.strip(SCHEDULE.matcher(raw).replaceAll("")));
     String text = Guard.redact(reply.text(), hidden());
     String to = chatOn(reply.channel(), in);
-    memory.log(to == null ? in.channel() : reply.channel(), to == null ? in.chatId() : to, "anditu", "agent", "out", text);
+    memory.log(to == null ? in.channel() : reply.channel(), to == null ? in.chatId() : to, "anditu", in.owner() ? "agent" : "reply", "out", text);
     if (text.isBlank() && reply.files().isEmpty() && reply.refused().isEmpty()) text = "(no reply)";
     return new Reply(text, reply.channel(), reply.files(), reply.refused());
   }
@@ -147,8 +164,7 @@ public class Agent {
 
   /** The chat to use on a channel: the same one, or the owner's chat on the other app. */
   private String chatOn(String channel, Inbound in) {
-    if (channel.equals(in.channel())) return in.chatId();
-    return channels.containsKey(channel) ? access.ownerChat(channel) : null;
+    return channel.equals(in.channel()) ? in.chatId() : access.ownerChat(channel);
   }
 
   /** Turns SCHEDULE lines into tasks. The answer goes to the channel named in the line, else where it was asked. */
@@ -177,8 +193,7 @@ public class Agent {
     if (chatId == null) {
       channel = in.channel();
       chatId = in.chatId();
-      text += channels.containsKey(reply.channel()) ? "\n(I don't have your " + reply.channel() + " id, so I answered here)"
-          : "\n(" + reply.channel() + " is switched off, so I answered here)";
+      text += "\n(I don't have your " + reply.channel() + " id, so I answered here)";
     } else if (!channel.equals(in.channel())) {
       send(in.channel(), in.chatId(), "Sent to " + channel + ".");
     }

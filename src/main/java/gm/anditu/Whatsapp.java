@@ -44,7 +44,8 @@ class Whatsapp implements Channel {
     } catch (RuntimeException alreadyThere) {
       // the device stays after its first pairing
     }
-    String reply = Web.post(s.gowaUrl() + "/devices/" + s.gowaDevice() + "/login/code?phone=" + phone, "{}", "Authorization", auth());
+    String reply = Web.post(s.gowaUrl() + "/devices/" + s.gowaDevice() + "/login/code",
+        Web.JSON.createObjectNode().put("phone", phone).toString(), "Authorization", auth());
     try {
       String code = Web.JSON.readTree(reply).findPath("pair_code").asText("");
       if (code.isEmpty()) throw new IllegalStateException("no pairing code");

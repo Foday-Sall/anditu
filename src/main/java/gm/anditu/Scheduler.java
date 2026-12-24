@@ -9,7 +9,10 @@ class Scheduler {
   private final Tasks tasks;
   private final Agent agent;
 
-  Scheduler(Tasks tasks, Agent agent) {
+  private final Contacts contacts;
+
+  Scheduler(Tasks tasks, Agent agent, Contacts contacts) {
+    this.contacts = contacts;
     this.tasks = tasks;
     this.agent = agent;
   }
@@ -18,6 +21,12 @@ class Scheduler {
   void tick() {
     long now = System.currentTimeMillis();
     for (Tasks.Task t : tasks.due(now)) {
+      if ("send".equals(t.channel())) {
+        // a message the owner already approved: moved on first, so a crash can never send it twice
+        tasks.advance(t, now);
+        contacts.sendScheduled(t.chatId(), t.prompt());
+        continue;
+      }
       // queue first, then move the task on: the dedupe key makes a crash between the two harmless
       agent.submit(new Inbound(t.channel(), t.chatId(), "scheduler", "scheduler", true, "[scheduled task] " + t.prompt()),
           "task:" + t.id() + ":" + t.runAt());

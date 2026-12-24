@@ -23,7 +23,9 @@ public final class Rules {
       new Rule(Pattern.compile("(?:^|[;&|\\s])(?:env\\s+)?claude\\b[^;&|]*--(?:dangerously-skip-permissions|allowedTools)", I),
           "nested Claude processes cannot be launched from a chat session"),
       new Rule(Pattern.compile("\\b(cat|head|tail|less|more|strings|xxd|od|cp|base64)\\b[^|;&]*internal-secret", I),
-          "the internal secret must never be read"));
+          "the internal secret must never be read"),
+      new Rule(Pattern.compile("/admin/api|anditu\\.db|dashboard/\\.env|ANDITU_ADMIN_PASSWORD", I),
+          "people are added on the web dashboard only"));
 
   private static final Set<String> PROTECTED = Set.of(".env", "internal-secret", "pretool.sh", "claude-settings.json", "application.properties");
 
@@ -32,8 +34,8 @@ public final class Rules {
    * quotes. /message/send is left out on purpose, so every message to a contact asks the owner first.
    */
   private static final Pattern MEMORY_CALL = Pattern.compile(
-      "curl -s -H \"X-Secret: \\$ANDITU_SECRET\" (?:--data-urlencode \"[^\"$`\\\\]*\" )*"
-          + "\"\\$ANDITU_URL/(?:memory/(?:search|fact)|tasks(?:/cancel)?)(?:\\?[^\"$`\\\\]*)?\"");
+      "curl -s -H \"X-Secret: \\$ANDITU_SECRET\" (?:--data-urlencode \"(?:q|key|value|id|limit|days)=[^\"$`\\\\]*\" )*"
+          + "\"\\$ANDITU_URL/(?:memory/(?:search|fact|chats)|tasks(?:/cancel)?)(?:\\?[^\"$`\\\\]*)?\"");
 
   private Rules() {}
 

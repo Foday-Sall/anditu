@@ -22,7 +22,10 @@ class WhatsappHook {
   private final Access access;
   private final Agent agent;
 
-  WhatsappHook(Settings s, Access access, Agent agent) {
+  private final Contacts contacts;
+
+  WhatsappHook(Settings s, Access access, Agent agent, Contacts contacts) {
+    this.contacts = contacts;
     this.s = s;
     this.access = access;
     this.agent = agent;
@@ -36,12 +39,18 @@ class WhatsappHook {
     String chat = p.path("chat_id").asText("");
     String text = p.path("body").asText("").strip();
     Media.Item item = attachment(p);
-    // direct messages only; own messages and groups are ignored
-    if (!"message".equals(d.path("event").asText()) || p.path("is_from_me").asBoolean() || text.isEmpty() && item == null || chat.endsWith("@g.us")) return "ok";
     String from = p.path("from").asText(chat);
+    if (!"message".equals(d.path("event").asText()) || text.isEmpty() && item == null) return "ok";
+    // groups, status posts and channels are never answered
+    if (chat.endsWith("@g.us") || chat.endsWith("@broadcast") || chat.endsWith("@newsletter")) return "ok";
+    // the owner may link their own number and talk to Anditu in "Message yourself"; anything else they send is theirs
+    boolean toSelf = Access.clean(chat).equals(Access.clean(from));
+    boolean sentByAnditu = "api".equals(p.path("source").asText(d.path("source").asText()));
+    if (p.path("is_from_me").asBoolean() && (!toSelf || sentByAnditu)) return "ok";
     String id = p.path("id").asText("");
     access.admit("whatsapp", from, p.path("from_name").asText(from), text)
-        .ifPresent(in -> agent.submit(in.with(item), id.isEmpty() ? null : "whatsapp:msg:" + id));
+        .ifPresentOrElse(in -> agent.submit(in.with(item), id.isEmpty() ? null : "whatsapp:msg:" + id),
+            () -> contacts.unlisted(from, p.path("from_name").asText("Someone"), text.isEmpty() ? "[" + item.kind() + "]" : text));
     return "ok";
   }
 

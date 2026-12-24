@@ -74,21 +74,19 @@ class Admin {
 
   @GetMapping("/state")
   Map<String, Object> state() {
-    List<Map<String, String>> people = memory.contacts().entrySet().stream()
-        .filter(e -> s.telegramOn() || !e.getKey().startsWith("contact:telegram:")).map(e -> {
+    List<Map<String, String>> people = memory.contacts().entrySet().stream().filter(e -> e.getKey().startsWith("contact:whatsapp:")).map(e -> {
       String[] key = e.getKey().split(":", 3);
-      return Map.of("channel", key[1], "number", key[2], "note", e.getValue(),
+      return Map.of("number", key[2], "note", e.getValue(),
           "gender", memory.fact(Access.genderKey(key[1], key[2])));
     }).toList();
-    return Map.of("owners", Map.of("whatsapp", access.owners("whatsapp"), "telegram", s.telegramOn() ? access.owners("telegram") : List.of()),
-        "telegramOn", s.telegramOn(), "people", people, "style", read("STYLE.md"), "about", read("USER.md"),
+    return Map.of("owners", Map.of("whatsapp", access.owners("whatsapp"), "telegram", access.owners("telegram")),
+        "people", people, "style", read("STYLE.md"), "about", read("USER.md"),
         "bot", store.get("telegram.bot"), "telegram", !telegram.token().isBlank(),
         "whatsapp", whatsapp.linked(), "voice", !s.transcribe().isBlank());
   }
 
   @PostMapping("/telegram")
   Map<String, String> telegramToken(@RequestBody JsonNode body) throws IOException {
-    if (!s.telegramOn()) throw new IllegalArgumentException("Telegram is switched off.");
     String token = body.path("token").asText().strip();
     if (!BOT_TOKEN.matcher(token).matches()) throw new IllegalArgumentException("That is not a bot token from @BotFather.");
     String bot;
@@ -149,18 +147,17 @@ class Admin {
   }
 
   private void write(JsonNode body, String note, String gender) {
-    String app = app(body);
+    String app = "whatsapp"; // the allow list is for WhatsApp; Telegram is only for the owner
     String id = Access.clean(body.path("number").asText());
-    if (id.isEmpty()) throw new IllegalArgumentException("Type a number or Telegram id.");
+    if (id.length() < 8) throw new IllegalArgumentException("Type the number with its country code.");
     memory.setFact(Access.genderKey(app, id), gender);
     memory.setFact(Access.noteKey(app, id), note);
     claude.restartContact(app + ":" + id);
   }
 
-  private String app(JsonNode body) {
+  private static String app(JsonNode body) {
     String app = body.path("channel").asText();
     if (!app.equals("whatsapp") && !app.equals("telegram")) throw new IllegalArgumentException("Pick WhatsApp or Telegram.");
-    if (app.equals("telegram") && !s.telegramOn()) throw new IllegalArgumentException("Telegram is switched off.");
     return app;
   }
 

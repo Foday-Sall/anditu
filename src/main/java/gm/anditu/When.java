@@ -1,8 +1,13 @@
 package gm.anditu;
 
+import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.TemporalAdjusters;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -16,6 +21,10 @@ public record When(long at, Long repeatMs, String label) {
   private static final Pattern CLOCK = Pattern.compile("(\\d{1,2}):(\\d{2})");
   private static final Pattern RELATIVE = Pattern.compile("(?:in )?\\+?(\\d+)([smhdw])");
 
+  private static final Pattern WEEKDAY = Pattern.compile("(every |weekly )?(mon|tue|wed|thu|fri|sat|sun)[a-z]* (\\d{1,2}):(\\d{2})");
+  private static final Pattern DATE = Pattern.compile("(\\d{4}-\\d{2}-\\d{2}) (\\d{1,2}:\\d{2})");
+  private static final List<String> DAYS = List.of("mon", "tue", "wed", "thu", "fri", "sat", "sun");
+
   public static Optional<When> parse(String expr, ZoneId zone, long now) {
     String s = expr.strip().toLowerCase();
     Matcher m = EVERY.matcher(s);
@@ -28,9 +37,34 @@ public record When(long at, Long repeatMs, String label) {
     if (m.matches()) return clock(m, zone, now, 86_400_000L, s);
     m = CLOCK.matcher(s);
     if (m.matches()) return clock(m, zone, now, null, s);
+    m = WEEKDAY.matcher(s);
+    if (m.matches()) return weekday(m, zone, now, s);
+    m = DATE.matcher(s);
+    if (m.matches()) return date(m, zone, now, s);
     m = RELATIVE.matcher(s);
     if (m.matches()) return Optional.of(new When(now + Long.parseLong(m.group(1)) * UNIT.get(m.group(2)), null, s));
     return Optional.empty();
+  }
+
+  private static Optional<When> weekday(Matcher m, ZoneId zone, long now, String label) {
+    int h = Integer.parseInt(m.group(3)), min = Integer.parseInt(m.group(4));
+    if (h > 23 || min > 59) return Optional.empty();
+    ZonedDateTime n = Instant.ofEpochMilli(now).atZone(zone);
+    ZonedDateTime t = n.with(TemporalAdjusters.nextOrSame(DayOfWeek.of(DAYS.indexOf(m.group(2)) + 1)))
+        .withHour(h).withMinute(min).withSecond(0).withNano(0);
+    if (!t.isAfter(n)) t = t.plusWeeks(1);
+    return Optional.of(new When(t.toInstant().toEpochMilli(), m.group(1) == null ? null : UNIT.get("w"), label));
+  }
+
+  /** A date that has passed is refused rather than sent at once. */
+  private static Optional<When> date(Matcher m, ZoneId zone, long now, String label) {
+    try {
+      String time = m.group(2).length() == 4 ? "0" + m.group(2) : m.group(2);
+      long at = LocalDateTime.parse(m.group(1) + "T" + time).atZone(zone).toInstant().toEpochMilli();
+      return at > now ? Optional.of(new When(at, null, label)) : Optional.empty();
+    } catch (DateTimeParseException e) {
+      return Optional.empty();
+    }
   }
 
   // shortcut: daily repeats every 24h of wall time, so it drifts one hour across a DST change; Gambia has none

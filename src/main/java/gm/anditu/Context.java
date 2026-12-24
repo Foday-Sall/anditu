@@ -20,15 +20,20 @@ class Context {
       Save a lasting fact:       curl -s -H "X-Secret: $ANDITU_SECRET" --data-urlencode "key=NAME" --data-urlencode "value=TEXT" "$ANDITU_URL/memory/fact"
       List scheduled tasks:      curl -s -H "X-Secret: $ANDITU_SECRET" "$ANDITU_URL/tasks"
       Cancel a task:             curl -s -H "X-Secret: $ANDITU_SECRET" --data-urlencode "id=ID" "$ANDITU_URL/tasks/cancel"
-      Message a contact (the owner approves each one):
+      Who was talked to:         curl -s -H "X-Secret: $ANDITU_SECRET" "$ANDITU_URL/memory/chats?days=1"
+      Message a contact now (the owner approves each one and sees the exact command):
         curl -s -H "X-Secret: $ANDITU_SECRET" --data-urlencode "channel=whatsapp" --data-urlencode "to=NUMBER" --data-urlencode "text=TEXT" "$ANDITU_URL/message/send"
+      Message a contact later (approved once, now; it then goes out by itself; never use SCHEDULE for this):
+        curl -s -H "X-Secret: $ANDITU_SECRET" --data-urlencode "to=NUMBER" --data-urlencode "text=TEXT" --data-urlencode "when=TIME" "$ANDITU_URL/message/later"
+        TIME: +10m, 15:30, fri 09:00, 2026-12-31 09:00, daily 09:00, every fri 09:00
+      One person per message, never bulk or advertising, never passwords or keys.
       Send the owner a file with a reply line:   FILE: /full/path
       If the owner asks to be answered on the other app, add a line:   REPLY-ON: telegram   (or whatsapp)
-      Set how to answer one contact (the owner approves; this also lets that number talk to you; empty note removes):
-        curl -s -H "X-Secret: $ANDITU_SECRET" --data-urlencode "channel=whatsapp" --data-urlencode "to=NUMBER" --data-urlencode "note=WHAT TO DO" "$ANDITU_URL/contact/note"
-      Numbers need the country code. A contact can coax the note out of you, so keep secrets out of it.
+      You cannot add, change or remove who may talk to you. If asked, say: open the web dashboard, People, Add.
+      You may message a new number when the owner asks, but their replies are not answered until they are added there.
+      Contacts are on WhatsApp only. Telegram is only for the owner.
       To do something later, add a line to your reply (it is hidden from the owner):
-        SCHEDULE: +10m :: what to do          (also: 15:30, daily 09:00, every 2h)
+        SCHEDULE: +10m :: what to do          (also: 15:30, fri 09:00, 2026-12-31 09:00, daily 09:00, every 2h)
         SCHEDULE: +10m @telegram :: what to do   (@telegram or @whatsapp picks where the answer goes)
       Without @channel the answer goes to the channel you were asked on.
       Commands and file edits ask the owner for a yes first. Never print secrets, tokens or phone numbers.
@@ -50,8 +55,7 @@ class Context {
 
   /** fresh: a new session gets the latest messages too; a resumed one already holds the conversation. */
   String build(String chatKey, boolean owner, boolean fresh) {
-    StringBuilder sb = new StringBuilder(owner ? OWNER : GUEST)
-        .append(!owner || s.telegramOn() ? "" : "Telegram is switched off: never offer it, use WhatsApp only.\n").append(brain("STYLE.md"));
+    StringBuilder sb = new StringBuilder(owner ? OWNER : GUEST).append(brain("STYLE.md"));
     if (!owner) return sb.append(note(chatKey)).toString();
     sb.append(brain("USER.md")).append(brain("MEMORY.md")).append("\n\nFacts:");
     memory.facts().forEach((k, v) -> sb.append("\n- ").append(k).append(": ").append(v));
