@@ -27,8 +27,8 @@ function showTab(name) {
   for (const b of document.querySelectorAll('[data-tab]')) b.toggleAttribute('aria-current', b.dataset.tab === name);
 }
 
-function item(badge, title, text, action) {
-  const button = make('button', {type: 'button', onclick: action}, make('i', {textContent: badge}),
+function item(icon, title, text, action) {
+  const button = make('button', {type: 'button', onclick: action}, make('img', {className: 'tile', src: 'icons/' + icon + '.svg', alt: ''}),
     make('span', {}, make('b', {textContent: title}), make('small', {textContent: text})));
   return make('li', {}, button);
 }
@@ -65,10 +65,10 @@ async function load(first) {
   $('headline').textContent = left ? left + (left > 1 ? ' steps left' : ' step left') : 'Anditu is ready';
   $('voice').textContent = s.voice ? 'Voice notes are on.' : 'Voice notes are off. Set ANDITU_TRANSCRIBE on the server.';
   if (s.bot) $('open').dataset.bot = s.bot;
-  $('owners').replaceChildren(...owners.map(([channel, number]) => item(channel === 'whatsapp' ? 'WA' : 'TG', number, 'Tap to remove', () => {
+  $('owners').replaceChildren(...owners.map(([channel, number]) => item(channel, number, 'Tap to remove', () => {
     if (confirm('Remove ' + number + ' as owner?')) run(() => api('/owner/remove', {channel, number}));
   })));
-  $('peopleList').replaceChildren(...s.people.map(p => item(p.channel === 'whatsapp' ? 'WA' : 'TG', p.number, p.note, () => edit(p))));
+  $('peopleList').replaceChildren(...s.people.map(p => item(p.channel, p.number, p.note, () => edit(p))));
   if (!s.people.length) $('peopleList').append(make('li', {className: 'empty', textContent: 'Nobody yet. Only you can text Anditu.'}));
   if (!first) return;
   $('style').value = s.style;
@@ -129,7 +129,10 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => showTab(b
 showTab('connect');
 const prefersDark = matchMedia('(prefers-color-scheme: dark)');
 const isDark = () => (document.documentElement.dataset.theme || (prefersDark.matches ? 'dark' : 'light')) === 'dark';
-const labelTheme = () => $('theme').lastElementChild.textContent = isDark() ? 'Light' : 'Dark';
+const labelTheme = () => {
+  $('theme').lastElementChild.textContent = isDark() ? 'Light' : 'Dark';
+  $('theme').firstElementChild.src = isDark() ? 'icons/sun.svg' : 'icons/moon.svg';
+};
 // storage can be blocked (private windows), then the choice just lasts until reload
 try { const saved = localStorage.getItem('anditu-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch {}
 $('theme').onclick = () => {

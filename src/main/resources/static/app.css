@@ -13,19 +13,22 @@ button,a.plain{font:inherit;font-weight:600;cursor:pointer;border:0;background:n
 .plain{color:var(--teal);padding:8px 0;text-decoration:none}
 .danger{color:var(--bad);display:block;margin:8px auto 0}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-.mark{width:56px;height:56px;border-radius:50% 50% 50% 8px;background:var(--teal)}
-.mark.small{width:22px;height:22px;border-radius:50% 50% 50% 3px;display:inline-block;margin-right:10px}
+.mark{width:72px;height:72px}
+.logo{width:28px;height:28px;margin-right:8px}
+.ico{width:28px;height:28px}
+.tile{width:46px;height:46px;flex:none;padding:5px;border-radius:14px;background:var(--tint)}
 .screen{max-width:360px;margin:14vh auto;padding:0 24px;text-align:center}
 .screen .mark{margin:0 auto 16px}.screen .main{width:100%}
 nav{position:fixed;z-index:2;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--soft);padding:4px 20px;border-radius:14px}
 nav button[aria-current]{color:var(--teal);background:var(--tint)}
-nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav .ico{filter:grayscale(1);opacity:.6;transition:filter .2s,opacity .2s,transform .2s}
+nav button[aria-current] .ico{filter:none;opacity:1;transform:translateY(-1px)}
 .brand{display:none}
 main{max-width:640px;margin:auto;padding:22px 18px 110px}
 .top{max-width:640px;margin:auto;padding:14px 18px 0}.top .name{display:flex;align-items:center;font-size:18px}
 .theme{display:flex;align-items:center;gap:7px;margin-left:auto;padding:7px 14px;border:1px solid var(--line);background:var(--card);border-radius:99px;font-size:13px}
-.theme svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.theme .ico{width:20px;height:20px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px}header .main{margin:0}
 .bar{display:flex;gap:6px;margin:14px 0 20px}.bar i{flex:1;height:5px;border-radius:9px;background:var(--line);transition:background .3s}.bar i.done{background:var(--teal)}
 .group{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:12px}
@@ -33,12 +36,11 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}he
 .step[open]{padding-bottom:18px}
 summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 0}
 summary::-webkit-details-marker{display:none}
-summary::before{content:attr(data-badge);width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--tint);color:var(--teal);font:700 13px ui-monospace,monospace}
 summary span{display:grid;min-width:0;flex:1}summary small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 summary::after{content:"Connect";font-size:13px;font-weight:600;border-radius:99px;padding:6px 14px;background:var(--teal);color:var(--on)}
 .done summary::after{content:"✓ Done";background:var(--tint);color:var(--teal)}
 .step[open] summary::after{content:"Close";background:none;color:var(--soft)}
-.persona{text-align:center}.persona .mark{display:inline-block;margin-bottom:8px}
+.persona{text-align:center}.persona .mark{margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
 .chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:14px}
 .boxes{display:flex;justify-content:center;gap:5px;margin-top:16px}
@@ -48,7 +50,6 @@ summary::after{content:"Connect";font-size:13px;font-weight:600;border-radius:99
 .actions{display:flex;justify-content:center;gap:28px}
 .list{list-style:none;margin:12px 0 0;padding:0}
 .list button{width:100%;display:flex;gap:14px;align-items:center;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)}
-.list i{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--teal);font:700 14px ui-monospace,monospace}
 .list span{display:grid;min-width:0}.list small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
 .empty{text-align:center;padding:40px 0;color:var(--soft)}
 dialog{border:0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));color:inherit;background:var(--card);width:100%;max-width:100%;margin:auto 0 0;border-radius:26px 26px 0 0;max-height:92dvh}
@@ -59,7 +60,8 @@ dialog .main{width:100%;margin-top:18px}
 .choice{display:flex;gap:4px;background:var(--bg);border-radius:99px;padding:4px;margin-top:14px}
 .choice label{flex:1;margin:0;text-align:center;position:relative}
 .choice input{position:absolute;opacity:0}
-.choice span{display:block;border-radius:99px;padding:8px}
+.choice .ico{width:22px;height:22px}
+.choice span{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:99px;padding:8px}
 .choice input:checked+span{background:var(--card);box-shadow:0 1px 4px #0003}
 .choice input:focus-visible+span{outline:3px solid var(--teal)}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:99px;font-size:14px;width:max-content;max-width:92vw;z-index:3}
@@ -69,11 +71,10 @@ main>section,.step[open]>:not(summary),.screen>*{animation:rise .35s cubic-bezie
 .boxes b{animation:pop .35s cubic-bezier(.3,1.6,.5,1) both}
 .done summary::after{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
 .code,#toast{animation:fade .25s both}
-button,a.plain,.list i{transition:transform .15s,background-color .2s,border-color .2s}
-button:active,a.plain:active{transform:scale(.96)}
+button,a.plain,button:active,a.plain:active{transform:scale(.96)}
 nav button:active{transform:scale(.9)}
-.list button:hover i{transform:scale(1.08)}
-@media(hover:hover){summary:hover::before{filter:brightness(1.08)}.chips button:hover{border-color:var(--teal)}.main:hover{transform:translateY(-1px)}}
+.list button:hover .tile{transform:scale(1.08)}
+@media(hover:hover){summary:hover .tile{transform:rotate(-6deg) scale(1.06)}.chips button:hover{border-color:var(--teal)}.main:hover{transform:translateY(-1px)}}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @keyframes pop{from{opacity:0;transform:scale(.5)}}
 @keyframes fade{from{opacity:0}}
