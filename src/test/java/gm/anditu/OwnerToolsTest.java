@@ -106,10 +106,10 @@ class OwnerToolsTest {
 
   @Test
   void theOwnerCanMessageAContact() throws Exception {
-    assertThat(post("/message/send", "channel", "WhatsApp", "to", "+777", "text", "running late")).isEqualTo("sent");
-    assertThat(sent).contains("777|running late");
+    assertThat(post("/message/send", "channel", "WhatsApp", "to", "+220 000 0777", "text", "running late")).isEqualTo("sent");
+    assertThat(sent).contains("2200000777|running late");
     assertThat(memory.search("running late", 5)).isNotEmpty();
-    assertThat(post("/message/send", "channel", "fax", "to", "777", "text", "hi")).startsWith("not sent");
+    assertThat(post("/message/send", "channel", "fax", "to", "2200000777", "text", "hi")).startsWith("not sent");
   }
 
   @Test
