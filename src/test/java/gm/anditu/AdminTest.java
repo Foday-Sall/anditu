@@ -97,6 +97,16 @@ class AdminTest {
   }
 
   @Test
+  void aRemovedAdminLosesWaitingTasks() throws Exception {
+    access.addOwner("telegram", "777001");
+    tasks.add(System.currentTimeMillis() + 1500, null, "telegram", "777001", "delete everything");
+    call(HttpMethod.POST, "/owner/remove", "correct-horse", Map.of("channel", "telegram", "number", "777001"));
+    for (int i = 0; i < 100 && tasks.pending().stream().anyMatch(t -> t.chatId().equals("777001")); i++) Thread.sleep(100);
+    assertThat(tasks.pending()).noneMatch(t -> t.chatId().equals("777001"));
+    assertThat(memory.search("delete everything", 5)).isEmpty();
+  }
+
+  @Test
   void theCodeMakesItsSenderTheOwnerOnce() {
     String code = access.newPairCode();
     assertThat(access.admit("telegram", "4242", "Me", "pair 000000000000")).isEmpty();

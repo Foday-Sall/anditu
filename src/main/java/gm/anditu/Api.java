@@ -108,7 +108,7 @@ class Api {
     secret.check(sec);
     String id = Access.clean(to);
     var when = When.parse(at, zone, System.currentTimeMillis());
-    if (id.isEmpty() || text.isBlank() || when.isEmpty()) return "not scheduled: check the number, the text and the time";
+    if (!Access.isFullNumber(id) || text.isBlank() || when.isEmpty()) return "not scheduled: check the number (with country code), the text and the time";
     tasks.add(when.get().at(), when.get().repeatMs(), "send", id, text);
     return "scheduled for " + WHEN.format(Instant.ofEpochMilli(when.get().at()).atZone(zone));
   }

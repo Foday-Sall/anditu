@@ -9,13 +9,18 @@ services:
       rest
       --webhook=http://host.docker.internal:8088/webhook/whatsapp
       --webhook-events=message
+      --webhook-ignore-jids=@g.us,@newsletter
       --webhook-secret=${ANDITU_WEBHOOK_SECRET}
       --basic-auth=${ANDITU_GOWA_USER}:${ANDITU_GOWA_PASS}
     environment:
       - WHATSAPP_AUTO_DOWNLOAD_MEDIA=true # Anditu fetches photos and voice notes from here
+      - APP_STATICS_REQUIRE_AUTH=true
     ports:
       - "127.0.0.1:3011:3000"
     volumes:
       - ./data/whatsapp:/app/storages # deleting this un-pairs the phone
+    healthcheck: # GOWA never deletes the media it downloads, even from strangers and groups; Anditu has its copy within seconds
+      test: ["CMD-SHELL", "find /app/statics/media -type f -mmin +60 -delete"]
+      interval: 10m
     extra_hosts:
       - "host.docker.internal:host-gateway"

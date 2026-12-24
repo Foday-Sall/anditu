@@ -38,7 +38,7 @@ class Contacts {
   /** The gate already got the owner's yes for this message, now or when it was scheduled. */
   void send(String channel, String to, String text) {
     String id = Access.clean(to);
-    if (!"whatsapp".equals(channel) || id.isEmpty()) throw new IllegalArgumentException("contacts are on WhatsApp only, with their number");
+    if (!"whatsapp".equals(channel) || !Access.isFullNumber(id)) throw new IllegalArgumentException("contacts are on WhatsApp only, use the number with its country code");
     if (paused()) throw new IllegalStateException("sending is paused, the owner can say start");
     String safe = Guard.redact(text, List.of(secret.value()));
     channels.get(channel).send(id, safe);
@@ -60,7 +60,8 @@ class Contacts {
     if (id.isEmpty()) return;
     String said = text.length() > 200 ? text.substring(0, 200) + "..." : text;
     memory.log("whatsapp", id, "not on your list: " + name, "stranger", "in", said);
-    if (due(id, STRANGER_GAP)) tellOwner(name + " (+" + id + ") is not on your list and wrote:\n\"" + said + "\"\nI did not answer.");
+    // WhatsApp sometimes hides the number and gives a private id instead
+    if (due(id, STRANGER_GAP)) tellOwner(name + (rawId.endsWith("@lid") ? " (number hidden by WhatsApp)" : " (+" + id + ")") + " is not on your list and wrote:\n\"" + said + "\"\nI did not answer.");
   }
 
   private boolean due(String key, long gap) {

@@ -37,7 +37,7 @@ class WhatsappHook {
     JsonNode d = Web.JSON.readTree(body);
     JsonNode p = d.path("payload");
     String chat = p.path("chat_id").asText("");
-    String text = p.path("body").asText("").strip();
+    String text = words(p);
     Media.Item item = attachment(p);
     String from = p.path("from").asText(chat);
     if (!"message".equals(d.path("event").asText()) || text.isEmpty() && item == null) return "ok";
@@ -50,8 +50,18 @@ class WhatsappHook {
     String id = p.path("id").asText("");
     access.admit("whatsapp", from, p.path("from_name").asText(from), text)
         .ifPresentOrElse(in -> agent.submit(in.with(item), id.isEmpty() ? null : "whatsapp:msg:" + id),
-            () -> contacts.unlisted(from, p.path("from_name").asText("Someone"), text.isEmpty() ? "[" + item.kind() + "]" : text));
+            // telling the owner is slow, and GOWA sends the message again after 10 seconds without an answer
+            () -> Thread.startVirtualThread(() -> contacts.unlisted(from, p.path("from_name").asText("Someone"), text.isEmpty() ? "[" + item.kind() + "]" : text)));
     return "ok";
+  }
+
+  /** The text, or a contact card or location written out as text. */
+  private static String words(JsonNode p) {
+    String body = p.path("body").asText("").strip();
+    JsonNode card = p.path("contact"), place = p.path("location");
+    if (card.isObject()) return ("[contact card: " + card.path("display_name").asText() + " " + card.path("phone_number").asText() + "] " + body).strip();
+    if (place.isObject()) return ("[location: " + place.path("name").asText() + " " + place.path("latitude").asText() + "," + place.path("longitude").asText() + "] " + body).strip();
+    return body;
   }
 
   /** GOWA sends a path string, or {path, caption}. The caption is already in "body". */

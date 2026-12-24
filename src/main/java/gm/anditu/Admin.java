@@ -3,11 +3,13 @@ package gm.anditu;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -76,11 +78,14 @@ class Admin {
 
   @GetMapping("/state")
   Map<String, Object> state() {
-    List<Map<String, String>> people = memory.contacts().entrySet().stream().filter(e -> e.getKey().startsWith("contact:whatsapp:")).map(e -> {
+    List<Map<String, String>> people = new ArrayList<>(memory.contacts().entrySet().stream().filter(e -> e.getKey().startsWith("contact:whatsapp:")).map(e -> {
       String[] key = e.getKey().split(":", 3);
       return Map.of("number", key[2], "note", e.getValue(),
           "gender", memory.fact(Access.genderKey(key[1], key[2])));
-    }).toList();
+    }).toList());
+    // people allowed in .env can text too, so the list must not hide them
+    access.fixedGuests().stream().filter(id -> people.stream().noneMatch(p -> p.get("number").equals(id)))
+        .forEach(id -> people.add(Map.of("number", id, "note", "Allowed in the .env file on your server.", "gender", "")));
     return Map.of("owners", Map.of("whatsapp", access.owners("whatsapp"), "telegram", access.owners("telegram")),
         "people", people, "style", read("STYLE.md"), "about", read("USER.md"),
         "bot", store.get("telegram.bot"), "telegram", !telegram.token().isBlank(),
@@ -113,8 +118,12 @@ class Admin {
     if (phone.length() < 8 || phone.length() > 15) throw new IllegalArgumentException("Type the number with its country code.");
     try {
       return Map.of("code", whatsapp.pairCode(phone));
-    } catch (RuntimeException e) {
+    } catch (UncheckedIOException e) {
       throw new IllegalArgumentException("The WhatsApp bridge did not answer. Is it running? (docker compose up -d)");
+    } catch (RuntimeException e) {
+      // GOWA answered but refused
+      String why = String.valueOf(e.getMessage()).contains("ALREADY_LOGGED_IN") ? "WhatsApp is already linked." : "WhatsApp gave no code. Check the number, wait a minute and try again.";
+      throw new IllegalArgumentException(why);
     }
   }
 
@@ -133,7 +142,9 @@ class Admin {
 
   @PostMapping("/owner/remove")
   void removeOwner(@RequestBody JsonNode body) {
-    store.remove("owner." + app(body), Access.clean(body.path("number").asText()));
+    String app = app(body), id = Access.clean(body.path("number").asText());
+    if (access.isFixedOwner(app, id)) throw new IllegalArgumentException("This admin is set in the .env file on your server. Remove it there.");
+    store.remove("owner." + app, id);
   }
 
   @PostMapping("/person")
@@ -147,6 +158,7 @@ class Admin {
 
   @PostMapping("/person/remove")
   void removePerson(@RequestBody JsonNode body) {
+    if (access.fixedGuests().contains(Access.clean(body.path("number").asText()))) throw new IllegalArgumentException("This person is set in the .env file on your server. Remove them there.");
     write(body, "", "");
   }
 
@@ -164,7 +176,7 @@ class Admin {
   private void write(JsonNode body, String note, String gender) {
     String app = "whatsapp"; // the allow list is for WhatsApp; Telegram is only for the owner
     String id = Access.clean(body.path("number").asText());
-    if (id.length() < 8) throw new IllegalArgumentException("Type the number with its country code.");
+    if (!Access.isFullNumber(id)) throw new IllegalArgumentException("Type the number with its country code.");
     memory.setFact(Access.genderKey(app, id), gender);
     memory.setFact(Access.noteKey(app, id), note);
     claude.restartContact(app + ":" + id);

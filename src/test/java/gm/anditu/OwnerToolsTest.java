@@ -127,6 +127,12 @@ class OwnerToolsTest {
   }
 
   @Test
+  void aNumberWithoutCountryCodeIsRefused() throws Exception {
+    assertThat(post("/message/send", "channel", "whatsapp", "to", "7001234", "text", "hi")).contains("country code");
+    assertThat(post("/message/later", "to", "7001234", "text", "hi", "when", "+1h")).startsWith("not scheduled");
+  }
+
+  @Test
   void aLaterMessageGoesOutByItselfAndShowsInTheChatList() throws Exception {
     assertThat(post("/message/later", "to", "2200000666", "text", "happy day", "when", "+1s")).startsWith("scheduled");
     for (int i = 0; i < 150 && sent.stream().noneMatch(t -> t.equals("2200000666|happy day")); i++) Thread.sleep(100);

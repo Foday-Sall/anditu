@@ -115,6 +115,25 @@ public class Access {
     return NOT_DIGIT.matcher(id).replaceAll("");
   }
 
+  /** Checked again when work starts: an admin removed meanwhile must not have waiting messages or tasks carried out. */
+  boolean isOwner(String channel, String rawId) {
+    return "cli".equals(channel) || owners(channel).contains(clean(rawId));
+  }
+
+  /** Set in .env, so the dashboard can show them but not remove them. */
+  boolean isFixedOwner(String channel, String id) {
+    return ("whatsapp".equals(channel) ? ownerWhatsapp : ownerTelegram).contains(id);
+  }
+
+  Set<String> fixedGuests() {
+    return guests.stream().filter(g -> g.startsWith("whatsapp:")).map(g -> g.substring(9)).collect(Collectors.toSet());
+  }
+
+  /** With country code: 8 to 15 digits. A local number would reach a stranger in another country. */
+  static boolean isFullNumber(String id) {
+    return id.length() >= 8 && id.length() <= 15;
+  }
+
   private static Set<String> ids(Stream<String> raw) {
     return raw.map(Access::clean).filter(id -> !id.isEmpty()).collect(Collectors.toCollection(LinkedHashSet::new));
   }

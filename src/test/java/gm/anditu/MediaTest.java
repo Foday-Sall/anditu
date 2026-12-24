@@ -56,4 +56,20 @@ class MediaTest {
       server.stop(0);
     }
   }
+
+  @Test
+  void anyFileNameMakesAValidAddress() {
+    assertThat(Media.address("/statics/media/1-ab-my file é #1?.pdf")).isEqualTo("/statics/media/1-ab-my%20file%20%C3%A9%20%231%3F.pdf");
+  }
+
+  @Test
+  void anEmojiIsNeverCutInHalf() {
+    assertThat(Channel.chunk("abc\uD83D\uDE00def", 4).getFirst()).isEqualTo("abc");
+  }
+
+  /** A rule without "//" only covers the work folder, and Anditu's own secrets are outside it. */
+  @Test
+  void secretsAreHiddenOnTheWholeDisk() {
+    assertThat(Claude.DENIED).contains("Read(//**/.env)", "Read(//**/internal-secret)", "Edit(//**/.env)");
+  }
 }

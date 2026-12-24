@@ -24,6 +24,7 @@ public interface Channel {
     while (rest.length() > max) {
       int cut = rest.lastIndexOf('\n', max);
       if (cut < max / 2) cut = max;
+      if (Character.isHighSurrogate(rest.charAt(cut - 1))) cut--; // never cut an emoji in half
       out.add(rest.substring(0, cut));
       rest = rest.substring(cut).stripLeading();
     }

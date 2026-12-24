@@ -78,7 +78,8 @@ public class Agent {
     if (!stop && !("start".equals(word) && contacts.paused())) return false;
     contacts.pause(stop);
     approvals.answer(in);
-    send(in.channel(), in.chatId(), stop ? "Stopped. I will not message or answer anyone else until you say start." : "Started again.");
+    // in the background: WhatsApp can be slow, and the webhook must answer within 10 seconds or it is sent again
+    VIRTUAL.execute(() -> send(in.channel(), in.chatId(), stop ? "Stopped. I will not message or answer anyone else until you say start." : "Started again."));
     return true;
   }
 
@@ -110,6 +111,7 @@ public class Agent {
 
   private Void deliver(long id, Inbound in) {
     try {
+      if (in.owner() && !access.isOwner(in.channel(), in.chatId())) return null;
       if (!mayAnswer(in)) {
         // not answered, but kept so the owner can still find it
         memory.log(in.channel(), in.chatId(), in.name(), "guest", "in", in.text());

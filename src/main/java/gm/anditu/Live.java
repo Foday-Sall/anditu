@@ -17,6 +17,7 @@ final class Live {
   volatile String sessionId;
   volatile long lastUsed = System.currentTimeMillis();
   volatile boolean busy;
+  volatile boolean outdated;
   private final Process process;
   private final BufferedWriter in;
   private final BlockingQueue<Optional<JsonNode>> results = new LinkedBlockingQueue<>();
@@ -43,6 +44,8 @@ final class Live {
   Claude.Result turn(String prompt, int seconds) {
     var msg = Web.JSON.createObjectNode().put("type", "user");
     msg.putObject("message").put("role", "user").put("content", prompt);
+    // claude can finish a background job between turns; that late result must not be taken for this answer
+    results.removeIf(Optional::isPresent);
     try {
       in.write(msg.toString());
       in.write('\n');
@@ -55,7 +58,8 @@ final class Live {
       if (event.isEmpty()) return null;
       JsonNode j = event.get();
       sessionId = j.path("session_id").asText(sessionId);
-      String error = j.path("is_error").asBoolean() ? "claude turn failed (" + j.path("subtype").asText("error") + ")" : null;
+      // "result" says why in plain words, like "Credit balance is too low"
+      String error = j.path("is_error").asBoolean() ? "claude turn failed: " + j.path("result").asText(j.path("subtype").asText("error")) : null;
       return new Claude.Result(j.path("result").asText("").strip(), error);
     } catch (IOException e) {
       return null;

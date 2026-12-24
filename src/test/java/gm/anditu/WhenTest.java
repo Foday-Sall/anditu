@@ -46,5 +46,6 @@ class WhenTest {
   void garbageIsRejected() {
     assertThat(parse("whenever")).isNull();
     assertThat(parse("25:00")).isNull();
+    assertThat(parse("+99999999999999999999m")).isNull();
   }
 }

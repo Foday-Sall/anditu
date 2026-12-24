@@ -2,6 +2,8 @@ package gm.anditu;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -61,9 +63,18 @@ class Media {
       // only GOWA's own media folder: anything else would make this fetch arbitrary addresses
       if (!item.ref().startsWith("statics/") || item.ref().contains("..")) throw new IllegalArgumentException("bad path");
       String login = Base64.getEncoder().encodeToString((s.gowaUser() + ":" + s.gowaPass()).getBytes(StandardCharsets.UTF_8));
-      Web.download(s.gowaUrl() + "/" + item.ref(), file, MAX_BYTES, "Authorization", "Basic " + login);
+      Web.download(s.gowaUrl() + address("/" + item.ref()), file, MAX_BYTES, "Authorization", "Basic " + login);
     }
     return file;
+  }
+
+  /** File names can hold spaces, accents, ? or #, which an address cannot. */
+  static String address(String path) {
+    try {
+      return new URI(null, null, path, null).toASCIIString();
+    } catch (URISyntaxException e) {
+      throw new IllegalArgumentException(e);
+    }
   }
 
   private String transcribe(Path file) throws IOException {

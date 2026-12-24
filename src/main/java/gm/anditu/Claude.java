@@ -23,13 +23,15 @@ import org.springframework.stereotype.Component;
 public class Claude {
   public record Result(String text, String error) {}
 
-  private static final String ADMIN_TOOLS = "Read,Edit,Write,Bash,Glob,Grep,WebFetch,WebSearch,TodoWrite";
+  // Bash, Edit and Write are left out on purpose: only the hook's "allow" lets them run, so a hook that fails or times out blocks them
+  private static final String ADMIN_TOOLS = "Read,Glob,Grep,WebFetch,WebSearch,TodoWrite";
   private static final String GUEST_DENY = "Bash,Edit,Write,NotebookEdit,Read,Glob,Grep,WebFetch,WebSearch,Task,mcp__*";
-  private static final String DENIED = "Read(.env),Read(**/.env),Read(**/.env.*),Edit(.env),Edit(**/.env),Write(.env),Write(**/.env),"
-      + "Read(~/.claude.json),Read(~/.ssh/**),Read(**/.git-credentials*)";
+  // "//" is the whole disk; without it a rule only covers the work folder. Edit rules cover Write too
+  static final String DENIED = "Read(//**/.env),Read(//**/.env.*),Edit(//**/.env),Edit(//**/.env.*),Read(//**/internal-secret),"
+      + "Read(//**/anditu.db*),Read(//**/.ssh/**),Read(//**/.git-credentials*),Read(//proc/**),Read(~/.claude.json),Read(~/.claude/.credentials.json)";
   private static final String HOOK = """
       #!/bin/sh
-      curl -s --max-time 300 -X POST -H "Content-Type: application/json" -H "X-Secret: $ANDITU_SECRET" -H "X-Chat-Key: $ANDITU_CHAT_KEY" --data-binary @- "$ANDITU_URL/hook/pretool" || echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"anditu unreachable"}}'
+      curl -sf --max-time %d -X POST -H "Content-Type: application/json" -H "X-Secret: $ANDITU_SECRET" -H "X-Chat-Key: $ANDITU_CHAT_KEY" --data-binary @- "$ANDITU_URL/hook/pretool" || echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"anditu unreachable"}}'
       """;
 
   private final Settings s;
@@ -50,11 +52,12 @@ public class Claude {
     Path data = Path.of(s.dataDir()).toAbsolutePath();
     work = Files.createDirectories(data.resolve("work"));
     Path script = data.resolve("pretool.sh");
-    Files.writeString(script, HOOK);
+    // several commands can wait in line for a yes, so the gate may take as long as the turn itself
+    Files.writeString(script, HOOK.formatted(s.turnSeconds()));
     var root = Web.JSON.createObjectNode();
     var entry = root.putObject("hooks").putArray("PreToolUse").addObject();
     entry.put("matcher", "Bash|Edit|Write|NotebookEdit");
-    entry.putArray("hooks").addObject().put("type", "command").put("command", "sh " + script).put("timeout", s.approvalSeconds() + 30);
+    entry.putArray("hooks").addObject().put("type", "command").put("command", "sh " + script).put("timeout", s.turnSeconds() + 60).put("onFailure", "block");
     settingsFile = data.resolve("claude-settings.json");
     Files.writeString(settingsFile, root.toString());
   }
@@ -64,7 +67,7 @@ public class Claude {
     for (int attempt = 0; attempt < 3; attempt++) {
       // a process can die for many reasons, so the saved session is only blamed once it died twice
       if (attempt == 2) memory.dropSession(chatKey);
-      Live l = live.compute(chatKey, (k, old) -> old != null && old.alive() ? old.claim() : start(k, owner, old));
+      Live l = live.compute(chatKey, (k, old) -> old != null && old.alive() && !old.outdated ? old.claim() : start(k, owner, old));
       makeRoom(chatKey);
       Result r = l.turn(prompt, s.turnSeconds());
       if (r != null) {
@@ -97,9 +100,12 @@ public class Claude {
     }
   }
 
-  /** After the prompt changes: idle processes stop, and their next turn reads the new one. */
+  /** After the prompt changes: idle processes stop now, busy ones after their turn. */
   void restartIdle() {
-    for (String key : live.keySet()) live.computeIfPresent(key, (k, l) -> l.busy ? l : stop(l));
+    for (String key : live.keySet()) live.computeIfPresent(key, (k, l) -> {
+      l.outdated = true;
+      return l.busy ? l : stop(l);
+    });
   }
 
   int running() {

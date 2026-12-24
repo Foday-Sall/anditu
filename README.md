@@ -67,7 +67,8 @@ ssh -L 8088:127.0.0.1:8088 ubuntu@YOUR_SERVER   # then open http://localhost:808
 ```
 
 First install: `bash scripts/setup.sh` writes `.env` with fresh passwords and prints the dashboard one.
-Do not open port 8088 in the firewall.
+Do not open port 8088 to the internet. If the server uses ufw, let only Docker reach it, or WhatsApp messages never arrive:
+`sudo ufw allow from 172.16.0.0/12 to any port 8088 proto tcp`
 
 ## Test
 

@@ -42,8 +42,8 @@ public class Approvals {
     one.lock();
     try {
       CompletableFuture<Boolean> answer = new CompletableFuture<>();
-      pending = answer;
       asked = turn;
+      pending = answer;
       channels.get(turn.channel()).send(turn.chatId(), "Allow this?\n" + what + "\n\nReply yes or no.");
       return answer.get(s.approvalSeconds(), TimeUnit.SECONDS);
     } catch (Exception e) {

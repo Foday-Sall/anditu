@@ -16,10 +16,10 @@ import java.util.regex.Pattern;
 /** Parses the "when" of a SCHEDULE line: +10m, 15:30, daily 09:00, every 2h. Anything else is rejected. */
 public record When(long at, Long repeatMs, String label) {
   private static final Map<String, Long> UNIT = Map.of("s", 1000L, "m", 60_000L, "h", 3_600_000L, "d", 86_400_000L, "w", 604_800_000L);
-  private static final Pattern EVERY = Pattern.compile("every (\\d+)([mhdw])");
+  private static final Pattern EVERY = Pattern.compile("every (\\d{1,5})([mhdw])");
   private static final Pattern DAILY = Pattern.compile("daily (\\d{1,2}):(\\d{2})");
   private static final Pattern CLOCK = Pattern.compile("(\\d{1,2}):(\\d{2})");
-  private static final Pattern RELATIVE = Pattern.compile("(?:in )?\\+?(\\d+)([smhdw])");
+  private static final Pattern RELATIVE = Pattern.compile("(?:in )?\\+?(\\d{1,5})([smhdw])");
 
   private static final Pattern WEEKDAY = Pattern.compile("(every |weekly )?(mon|tue|wed|thu|fri|sat|sun)[a-z]* (\\d{1,2}):(\\d{2})");
   private static final Pattern DATE = Pattern.compile("(\\d{4}-\\d{2}-\\d{2}) (\\d{1,2}:\\d{2})");

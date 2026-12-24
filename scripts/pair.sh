@@ -5,8 +5,7 @@
 #   bash scripts/pair.sh 221771234567   # direct
 #
 # The number you enter is the WhatsApp account the agent will run on.
-# Your main number: contacts get answered, you talk to Anditu on Telegram
-# (your own messages are ignored). A spare SIM: you can talk to it on WhatsApp too. You'll get an 8-char
+# Use a spare SIM: that number becomes Anditu's own WhatsApp. You'll get an 8-char
 # code; type it into the WhatsApp app on that phone:
 #   Settings → Linked Devices → Link a Device → Link with phone number.
 set -u
@@ -71,12 +70,9 @@ fi
 
 echo
 echo "Asking GOWA for a pairing code for +$PHONE …"
-# New per-device route first, legacy /app route as fallback.
-RESP="$(curl -s -X POST "$ANDITU_GOWA_URL/devices/$GOWA_DEVICE/login/code?phone=$PHONE" "${AUTH[@]}")"
-if ! echo "$RESP" | grep -q 'pair_code'; then
-  RESP="$(curl -s -G "$ANDITU_GOWA_URL/app/login-with-code" --data-urlencode "phone=$PHONE" \
-    "${AUTH[@]}" -H "X-Device-Id: $GOWA_DEVICE")"
-fi
+# in the body, so the number stays out of GOWA's access log
+RESP="$(curl -s -X POST "$ANDITU_GOWA_URL/devices/$GOWA_DEVICE/login/code" "${AUTH[@]}" -H "Content-Type: application/json" \
+  -d "{\"phone\":\"$PHONE\"}")"
 
 CODE="$(echo "$RESP" | grep -oE '"pair_code" *: *"[^"]+"' | head -1 | sed 's/.*"\([A-Z0-9-]\{8,12\}\)"$/\1/')"
 if [ -z "$CODE" ]; then

@@ -10,8 +10,10 @@ class Scheduler {
   private final Agent agent;
 
   private final Contacts contacts;
+  private final Access access;
 
-  Scheduler(Tasks tasks, Agent agent, Contacts contacts) {
+  Scheduler(Tasks tasks, Agent agent, Contacts contacts, Access access) {
+    this.access = access;
     this.contacts = contacts;
     this.tasks = tasks;
     this.agent = agent;
@@ -25,6 +27,10 @@ class Scheduler {
         // a message the owner already approved: moved on first, so a crash can never send it twice
         tasks.advance(t, now);
         contacts.sendScheduled(t.chatId(), t.prompt());
+        continue;
+      }
+      if (!access.isOwner(t.channel(), t.chatId())) {
+        tasks.cancel(t.id());
         continue;
       }
       // queue first, then move the task on: the dedupe key makes a crash between the two harmless
