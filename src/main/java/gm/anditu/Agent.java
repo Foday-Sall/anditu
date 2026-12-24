@@ -41,11 +41,11 @@ public class Agent {
   private final Settings s;
   private final Media media;
   private final Map<String, Channel> channels;
-  private final List<String> hidden;
+  private final Telegram telegram;
   private final Map<String, CompletableFuture<?>> tails = new ConcurrentHashMap<>();
 
   public Agent(Memory memory, Claude claude, Approvals approvals, Tasks tasks, Queue queue, Secret secret, Access access,
-      Settings s, List<Channel> channels, Media media) {
+      Settings s, List<Channel> channels, Media media, Telegram telegram) {
     this.media = media;
     this.memory = memory;
     this.claude = claude;
@@ -56,7 +56,7 @@ public class Agent {
     this.access = access;
     this.s = s;
     this.channels = channels.stream().collect(Collectors.toMap(Channel::name, Function.identity()));
-    this.hidden = Stream.concat(access.ownerIds().stream(), Stream.of(secret.value())).toList();
+    this.telegram = telegram;
   }
 
   /** Entry for chat channels: answer a waiting yes/no, else save to the queue and work in the background. */
@@ -129,11 +129,16 @@ public class Agent {
     String raw = r.error() != null ? "Error: " + r.error() : r.text();
     Reply reply = in.owner() ? Reply.parse(schedule(raw, in), in.channel(), claude.workDir())
         : plain(in, Reply.strip(SCHEDULE.matcher(raw).replaceAll("")));
-    String text = Guard.redact(reply.text(), hidden);
+    String text = Guard.redact(reply.text(), hidden());
     String to = chatOn(reply.channel(), in);
     memory.log(to == null ? in.channel() : reply.channel(), to == null ? in.chatId() : to, "anditu", "agent", "out", text);
     if (text.isBlank() && reply.files().isEmpty() && reply.refused().isEmpty()) text = "(no reply)";
     return new Reply(text, reply.channel(), reply.files(), reply.refused());
+  }
+
+  // worked out each time: owners and the bot token can change on the dashboard
+  private List<String> hidden() {
+    return Stream.concat(access.ownerIds().stream(), Stream.of(secret.value(), telegram.token())).toList();
   }
 
   private static Reply plain(Inbound in, String text) {

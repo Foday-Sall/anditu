@@ -11,13 +11,11 @@ import org.springframework.stereotype.Component;
 @Component
 class TelegramPoller {
   private static final Logger log = LoggerFactory.getLogger(TelegramPoller.class);
-  private final Settings s;
   private final Telegram telegram;
   private final Access access;
   private final Agent agent;
 
-  TelegramPoller(Settings s, Telegram telegram, Access access, Agent agent) {
-    this.s = s;
+  TelegramPoller(Telegram telegram, Access access, Agent agent) {
     this.telegram = telegram;
     this.access = access;
     this.agent = agent;
@@ -25,18 +23,30 @@ class TelegramPoller {
 
   @EventListener(ApplicationReadyEvent.class)
   void start() {
-    if (!s.telegramToken().isBlank()) Thread.startVirtualThread(this::loop);
+    Thread.startVirtualThread(this::loop);
   }
 
   private void loop() {
     long offset = 0;
+    String token = "";
     while (true) {
       try {
+        // no token yet: wait for the dashboard to save one. A new bot numbers its updates from its own start
+        if (telegram.token().isBlank()) {
+          Thread.sleep(3000);
+          continue;
+        }
+        if (!token.equals(telegram.token())) {
+          token = telegram.token();
+          offset = 0;
+        }
         JsonNode r = Web.JSON.readTree(Web.get(telegram.api("getUpdates") + "?timeout=50&offset=" + offset, 70));
         for (JsonNode update : r.path("result")) {
           offset = update.path("update_id").asLong() + 1;
           handle(update);
         }
+      } catch (InterruptedException e) {
+        return;
       } catch (Exception e) {
         // class name only: the message of a network error can carry the URL, which holds the bot token
         log.warn("telegram poll failed: {}", e.getClass().getSimpleName());

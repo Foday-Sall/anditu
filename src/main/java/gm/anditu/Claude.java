@@ -97,6 +97,11 @@ public class Claude {
     }
   }
 
+  /** After the prompt changes: idle processes stop, and their next turn reads the new one. */
+  void restartIdle() {
+    for (String key : live.keySet()) live.computeIfPresent(key, (k, l) -> l.busy ? l : stop(l));
+  }
+
   int running() {
     return live.size();
   }

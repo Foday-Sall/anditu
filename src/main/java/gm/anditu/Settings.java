@@ -24,6 +24,7 @@ public record Settings(
     @DefaultValue("") String webhookSecret,
     @DefaultValue("") String telegramToken,
     @DefaultValue("") String transcribe,
+    @DefaultValue("") String adminPassword,
     List<String> ownerWhatsapp,
     List<String> ownerTelegram,
     List<String> guests) {

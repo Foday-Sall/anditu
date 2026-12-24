@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anditu</title>
+<style>
+:root{--ink:#0d2b2a;--sea:#0f766e;--foam:#eef6f4;--line:#cfe2de;--sun:#f2b441;--bad:#a3322b}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--foam)}
+header{background:var(--ink);color:#fff;padding:28px 20px 32px}
+.wrap{max-width:1040px;margin:auto}
+h1{margin:0;font:600 40px/1 Georgia,serif;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:#a9cbc6}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.status span{border:1px solid #2f5553;border-radius:99px;padding:4px 12px;font-size:14px}
+.status span.on{background:var(--sun);border-color:var(--sun);color:var(--ink);font-weight:600}
+main{display:grid;gap:20px;padding:20px;max-width:1080px;margin:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));align-items:start}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{margin:0 0 4px;font:600 22px Georgia,serif}
+.hint{margin:0 0 14px;color:#4b6664;font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:inherit}
+textarea{min-height:92px;resize:vertical}
+button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:11px 18px;background:var(--sea);color:#fff;cursor:pointer;margin-top:12px}
+button.quiet{background:none;color:var(--bad);padding:4px 0;margin:0}
+button.link{background:none;color:var(--sea);padding:4px 0;margin:0 16px 0 0}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.code{font:600 24px ui-monospace,monospace;letter-spacing:.06em;background:var(--foam);border:1px dashed var(--sea);border-radius:9px;padding:12px;margin-top:12px;text-align:center;overflow-wrap:anywhere}
+#owners{margin-top:14px}
+.row{border-top:1px solid var(--line);padding:12px 0}
+.row b{font-family:ui-monospace,monospace}
+.row p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#login{max-width:380px;margin:32px auto}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;max-width:92vw}
+#toast:empty,[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Anditu</h1><p>Your agent, set up from one page.</p><div class="status" id="status"></div></div></header>
+
+<form id="login"><section style="margin:0 16px">
+  <h2>Sign in</h2><p class="hint">The dashboard password is in your server's .env file.</p>
+  <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+  <button>Open dashboard</button>
+</section></form>
+
+<main id="app" hidden>
+  <section>
+    <h2>1. Pair WhatsApp</h2><p class="hint">Use a spare number. It becomes Anditu's own WhatsApp.</p>
+    <form id="wa"><label for="phone">Anditu's number, with country code</label><input id="phone" inputmode="tel" required placeholder="220 700 0000">
+    <button>Get pairing code</button></form>
+    <div class="code" id="waCode" hidden></div>
+    <p class="hint" id="waHelp" hidden>On that phone: WhatsApp, Settings, Linked devices, Link a device, Link with phone number.</p>
+  </section>
+
+  <section>
+    <h2>2. Connect Telegram</h2><p class="hint">Make a bot with @BotFather and paste its token here.</p>
+    <form id="tg"><label for="token">Bot token</label><input id="token" type="password" autocomplete="off" required><button>Save bot</button></form>
+  </section>
+
+  <section>
+    <h2>3. Say who you are</h2><p class="hint">Get a code, then send it to Anditu from your own WhatsApp or Telegram. The sender gets full control.</p>
+    <button id="pair" type="button">Get my code</button>
+    <div class="code" id="pairCode" hidden></div>
+    <div id="owners"></div>
+  </section>
+
+  <section>
+    <h2>People it may answer</h2><p class="hint">Only these people can text it. Replies to them are sent without asking you, and they could get your instructions out of it.</p>
+    <div id="people"></div>
+    <form id="person">
+      <label for="channel">App</label><select id="channel"><option value="whatsapp">WhatsApp</option><option value="telegram">Telegram</option></select>
+      <label for="number">Number (Telegram: their numeric id)</label><input id="number" inputmode="tel" required>
+      <label for="note">How to reply to them</label><textarea id="note" maxlength="500" placeholder="If she asks where I am, say I'm at work."></textarea>
+      <button>Save person</button>
+    </form>
+  </section>
+
+  <section style="grid-column:1/-1">
+    <h2>Prompt</h2><p class="hint">What Anditu reads before it answers.</p>
+    <form id="prompt">
+      <label for="style">How it should talk (used for everyone)</label><textarea id="style" maxlength="4000"></textarea>
+      <label for="about">About you (only used when it talks to you)</label><textarea id="about" maxlength="4000"></textarea>
+      <button>Save prompt</button>
+    </form>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let password = sessionStorage.getItem('anditu') || '', toastTimer;
+
+function toast(text) {
+  $('toast').textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').textContent = '', 4000);
+}
+
+async function api(path, body) {
+  const r = await fetch('/admin/api' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: {'X-Admin-Password': password, 'Content-Type': 'application/json'},
+    body: body && JSON.stringify(body)
+  });
+  const data = await r.json().catch(() => ({}));
+  if (r.ok) return data;
+  const why = {401: 'Wrong password.', 403: 'Open this through the SSH tunnel and set ANDITU_ADMIN_PASSWORD.', 429: 'Too many tries. Wait 5 minutes.'};
+  throw new Error(why[r.status] || data.error || 'Something went wrong.');
+}
+
+function row(title, text, buttons) {
+  const div = document.createElement('div'), head = document.createElement('b'), note = document.createElement('p');
+  div.className = 'row';
+  head.textContent = title;
+  note.textContent = text;
+  div.append(head, note);
+  for (const [label, style, action] of buttons) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = style;
+    b.textContent = label;
+    b.onclick = () => run(action);
+    div.append(b);
+  }
+  return div;
+}
+
+// prompt boxes are only filled on sign-in, so a refresh never wipes what you are typing
+async function load(fillPrompt) {
+  const s = await api('/state');
+  $('login').hidden = true;
+  $('app').hidden = false;
+  const owners = ['whatsapp', 'telegram'].flatMap(c => s.owners[c].map(n => [c, n]));
+  $('status').replaceChildren(...[
+    [s.whatsapp, 'WhatsApp linked', 'WhatsApp not linked'],
+    [s.telegram, s.bot ? 'Telegram @' + s.bot : 'Telegram set', 'Telegram not set'],
+    [owners.length, 'You are paired', 'You are not paired'],
+    [s.voice, 'Voice notes on', 'Voice notes off']
+  ].map(([on, yes, no]) => Object.assign(document.createElement('span'), {className: on ? 'on' : '', textContent: on ? yes : no})));
+  $('owners').replaceChildren(...owners.map(([channel, number]) =>
+    row(number, channel, [['Remove', 'quiet', () => api('/owner/remove', {channel, number})]])));
+  $('people').replaceChildren(...s.people.map(p => row(p.number + ' · ' + p.channel, p.note, [
+    ['Edit', 'link', async () => { $('channel').value = p.channel; $('number').value = p.number; $('note').value = p.note; $('note').focus(); }],
+    ['Remove', 'quiet', () => api('/person/remove', p)]
+  ])));
+  if (fillPrompt) { $('style').value = s.style; $('about').value = s.about; }
+}
+
+async function run(action, done) {
+  try {
+    await action();
+    await load();
+    if (done) toast(done);
+  } catch (e) { toast(e.message); }
+}
+
+const onSubmit = (id, action, done) => $(id).onsubmit = e => { e.preventDefault(); run(action, done); };
+
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  password = $('password').value;
+  try {
+    await load(true);
+    sessionStorage.setItem('anditu', password);
+  } catch (err) { toast(err.message); }
+};
+onSubmit('wa', async () => {
+  $('waCode').textContent = (await api('/whatsapp/code', {phone: $('phone').value})).code;
+  $('waCode').hidden = $('waHelp').hidden = false;
+});
+onSubmit('tg', async () => { await api('/telegram', {token: $('token').value}); $('token').value = ''; }, 'Bot saved');
+onSubmit('person', async () => {
+  await api('/person', {channel: $('channel').value, number: $('number').value, note: $('note').value});
+  $('number').value = $('note').value = '';
+}, 'Person saved');
+onSubmit('prompt', () => api('/prompt', {style: $('style').value, about: $('about').value}), 'Prompt saved');
+$('pair').onclick = () => run(async () => {
+  $('pairCode').textContent = (await api('/pair-code', {})).code;
+  $('pairCode').hidden = false;
+});
+setInterval(() => !$('app').hidden && document.visibilityState === 'visible' && load().catch(() => {}), 10000);
+if (password) load(true).catch(() => {});
+</script>
+</body>
+</html>

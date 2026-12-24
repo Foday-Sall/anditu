@@ -1,5 +1,7 @@
 package gm.anditu;
 
+import java.security.SecureRandom;
+import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -16,25 +18,30 @@ public class Access {
   private final Set<String> ownerWhatsapp;
   private final Set<String> ownerTelegram;
   private final Set<String> guests;
-  private final List<String> ownerIds;
 
   private final Memory memory;
+  private final Store store;
+  private String pairCode;
+  private long pairUntil;
 
-  public Access(Settings s, Memory memory) {
+  public Access(Settings s, Memory memory, Store store) {
     this.memory = memory;
+    this.store = store;
     // .env may say "+220 700-0001"; ids are compared in their cleaned form, so that still matches
     ownerWhatsapp = ids(s.ownerWhatsapp().stream());
     ownerTelegram = ids(s.ownerTelegram().stream());
     guests = s.guests().stream().filter(g -> g.indexOf(':') > 0)
         .map(g -> g.substring(0, g.indexOf(':')).strip().toLowerCase() + ":" + clean(g.substring(g.indexOf(':') + 1)))
         .filter(g -> !g.endsWith(":")).collect(Collectors.toUnmodifiableSet());
-    ownerIds = Stream.concat(ownerWhatsapp.stream(), ownerTelegram.stream()).toList();
   }
 
   public Optional<Inbound> admit(String channel, String rawId, String name, String text) {
     String id = clean(rawId);
     if (id.isEmpty()) return Optional.empty();
-    boolean owner = ("whatsapp".equals(channel) ? ownerWhatsapp : ownerTelegram).contains(id);
+    if (paired(channel, id, text)) {
+      return Optional.of(new Inbound(channel, rawId, id, name, true, "We were just paired from the dashboard. Say hello."));
+    }
+    boolean owner = owners(channel).contains(id);
     // a contact is someone listed in .env, or someone the owner gave instructions for
     if (!owner && !guests.contains(channel + ":" + id) && memory.fact(noteKey(channel, id)).isBlank()) return Optional.empty();
     return Optional.of(new Inbound(channel, rawId, id, name, owner, text));
@@ -44,14 +51,36 @@ public class Access {
     return "contact:" + channel + ":" + clean(rawId);
   }
 
+  /** Owner ids from .env plus those paired on the dashboard. */
+  Set<String> owners(String channel) {
+    Set<String> out = new LinkedHashSet<>("whatsapp".equals(channel) ? ownerWhatsapp : "telegram".equals(channel) ? ownerTelegram : Set.of());
+    out.addAll(store.list("owner." + channel));
+    return out;
+  }
+
+  /** A one-time code: whoever sends it within 10 minutes becomes an owner. Long enough that it cannot be guessed. */
+  synchronized String newPairCode() {
+    byte[] random = new byte[6];
+    new SecureRandom().nextBytes(random);
+    pairCode = "pair " + HexFormat.of().formatHex(random);
+    pairUntil = System.currentTimeMillis() + 600_000;
+    return pairCode;
+  }
+
+  private synchronized boolean paired(String channel, String id, String text) {
+    if (pairCode == null || System.currentTimeMillis() > pairUntil || !text.strip().equalsIgnoreCase(pairCode)) return false;
+    pairCode = null;
+    store.add("owner." + channel, id);
+    return true;
+  }
+
   public List<String> ownerIds() {
-    return ownerIds;
+    return Stream.concat(owners("whatsapp").stream(), owners("telegram").stream()).toList();
   }
 
   /** Where to reach the owner on a channel: the first owner id listed for it, or null. */
   public String ownerChat(String channel) {
-    Set<String> ids = "whatsapp".equals(channel) ? ownerWhatsapp : "telegram".equals(channel) ? ownerTelegram : Set.of();
-    return ids.stream().findFirst().orElse(null);
+    return owners(channel).stream().findFirst().orElse(null);
   }
 
   /** "+220 700-0001:12@s.whatsapp.net" and "2207000001" are the same person: the digits before any @ or :device. */

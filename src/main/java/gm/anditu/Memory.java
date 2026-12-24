@@ -86,6 +86,14 @@ public class Memory {
     return db.sql("SELECT value FROM facts WHERE key=?").params(key).query(String.class).optional().orElse("");
   }
 
+  /** Contact instructions, keyed "contact:app:number". Removed ones are blank and left out. */
+  public Map<String, String> contacts() {
+    Map<String, String> out = new LinkedHashMap<>();
+    db.sql("SELECT key, value FROM facts WHERE key LIKE 'contact:%' AND value<>'' ORDER BY key LIMIT 500")
+        .query((rs, i) -> out.put(rs.getString(1), rs.getString(2))).list();
+    return out;
+  }
+
   /** The 200 most recently updated facts: plenty for the prompt, and the prompt cannot grow without end. */
   public Map<String, String> facts() {
     Map<String, String> out = new LinkedHashMap<>();

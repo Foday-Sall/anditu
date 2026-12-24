@@ -10,8 +10,11 @@ import org.springframework.stereotype.Component;
 class Telegram implements Channel {
   private final Settings s;
 
-  Telegram(Settings s) {
+  private final Store store;
+
+  Telegram(Settings s, Store store) {
     this.s = s;
+    this.store = store;
   }
 
   public String name() {
@@ -33,7 +36,13 @@ class Telegram implements Channel {
     }
   }
 
+  /** The dashboard's token wins over the one in .env. */
+  String token() {
+    String saved = store.get("telegram.token");
+    return saved.isEmpty() ? s.telegramToken() : saved;
+  }
+
   String api(String method) {
-    return "https://api.telegram.org/bot" + s.telegramToken() + "/" + method;
+    return "https://api.telegram.org/bot" + token() + "/" + method;
   }
 }

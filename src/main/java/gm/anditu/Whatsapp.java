@@ -37,6 +37,32 @@ class Whatsapp implements Channel {
     }
   }
 
+  /** A code to type on the phone under Linked devices. */
+  String pairCode(String phone) {
+    try {
+      Web.post(s.gowaUrl() + "/devices", Web.JSON.createObjectNode().put("device_id", s.gowaDevice()).toString(), "Authorization", auth());
+    } catch (RuntimeException alreadyThere) {
+      // the device stays after its first pairing
+    }
+    String reply = Web.post(s.gowaUrl() + "/devices/" + s.gowaDevice() + "/login/code?phone=" + phone, "{}", "Authorization", auth());
+    try {
+      String code = Web.JSON.readTree(reply).findPath("pair_code").asText("");
+      if (code.isEmpty()) throw new IllegalStateException("no pairing code");
+      return code;
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  boolean linked() {
+    try {
+      String reply = Web.get(s.gowaUrl() + "/devices/" + s.gowaDevice() + "/status", 5, "Authorization", auth());
+      return Web.JSON.readTree(reply).findPath("is_logged_in").asBoolean();
+    } catch (IOException | RuntimeException e) {
+      return false;
+    }
+  }
+
   private String auth() {
     return "Basic " + Base64.getEncoder().encodeToString((s.gowaUser() + ":" + s.gowaPass()).getBytes(StandardCharsets.UTF_8));
   }

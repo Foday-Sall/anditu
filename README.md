@@ -35,7 +35,7 @@ Telegram (long poll) ------/        |                 \-- claude -p (each guest:
 ## Run it
 
 ```bash
-cp .env.example .env            # fill in the owner ids, Telegram token, webhook secret, GOWA password
+bash scripts/setup.sh           # writes .env; owner ids and the bot token can be set on the dashboard
 docker compose up -d            # WhatsApp bridge
 bash scripts/pair.sh 2207xxxxxxx   # prints a pairing code, no QR (a spare SIM lets you chat on WhatsApp too)
 java -jar anditu.jar            # or: mvn spring-boot:run
@@ -46,6 +46,18 @@ For a service, copy the jar to `/opt/anditu/anditu.jar` and use `deploy/anditu.s
 
 Voice notes are transcribed on the VPS by `scripts/transcribe.py` (`pip install faster-whisper`, set
 `ANDITU_TRANSCRIBE`). Photos and files are kept for 7 days in `data/work/media`.
+
+## Dashboard
+
+One page to pair WhatsApp and Telegram, choose who may text it, give instructions per person and edit the prompt.
+It only answers on the server itself, so reach it through an SSH tunnel from your computer:
+
+```bash
+ssh -L 8088:127.0.0.1:8088 ubuntu@YOUR_SERVER   # then open http://localhost:8088
+```
+
+First install: `bash scripts/setup.sh` writes `.env` with fresh passwords and prints the dashboard one.
+Do not open port 8088 in the firewall.
 
 ## Test
 
