@@ -1,16 +1,19 @@
-:root{color-scheme:light dark;--dim:1;--bg:light-dark(#f5f7f7,#0e1112);--card:light-dark(#fff,#181c1e);--ink:light-dark(#101817,#eef3f2);--soft:light-dark(#5d6b6a,#97a5a4);--line:light-dark(#e2e8e7,#282e30);--teal:light-dark(#0f766e,#3cc9b7);--on:light-dark(#fff,#06201d);--tint:light-dark(#e3f2ef,#14302d);--bad:light-dark(#b3362d,#ff8a7e)}
+@font-face{font-family:Anditu;src:url(fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Anditu;src:url(fonts/bricolage-ext.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF}
+/* colours come off the radio: enamel, brass knobs, the dial lamp */
+:root{color-scheme:light dark;--dim:1;--bg:light-dark(#eef2f0,#0d1413);--card:light-dark(#fff,#15201e);--ink:light-dark(#14201f,#eaf2ef);--soft:light-dark(#55665f,#93a7a1);--line:light-dark(#d5dfda,#253532);--teal:light-dark(#0f5e55,#45c4b0);--key:light-dark(#093f39,#1f7a6c);--on:light-dark(#fff,#05201c);--tint:light-dark(#dcebe6,#1a332f);--bad:light-dark(#a83229,#ff8f83);--enamel:#0f5e55;--brass:#c8993f;--lamp:#ffd873}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--dim:1.3}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--dim:1.3}}
 *{box-sizing:border-box}
 [hidden],#toast:empty{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif}
-h1,h2,h3,.name,.brand{margin:0;letter-spacing:-.02em;font-family:ui-rounded,"SF Pro Rounded",Nunito,ui-sans-serif,system-ui,sans-serif}h2{font-size:28px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Anditu,system-ui,sans-serif}
+h1,h2,h3,.name,.brand{margin:0;letter-spacing:-.02em;font-weight:750}h2{font-size:28px}
 .soft,small{color:var(--soft);font-size:14px}
-input,textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+input,textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 14px}
 textarea{min-height:130px;resize:vertical}
 label{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
 button,a.plain{font:inherit;font-weight:600;cursor:pointer;border:0;background:none;color:inherit}
-.main{background:var(--teal);color:var(--on);border-radius:99px;padding:12px 22px;margin-top:12px}
+.main{background:var(--teal);color:var(--on);border-radius:10px;box-shadow:0 4px 0 var(--key);padding:12px 22px;margin-top:12px}
 .plain{color:var(--teal);padding:8px 0;text-decoration:none}
 .danger{color:var(--bad);display:block;margin:8px auto 0}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
@@ -23,15 +26,6 @@ button,a.plain{font:inherit;font-weight:600;cursor:pointer;border:0;background:n
 .on,.needle,.antenna{transition:opacity .5s,transform .7s cubic-bezier(.3,1.2,.5,1)}
 .asleep .on{opacity:0}.asleep .needle{transform:translateX(-4px)}.happy .needle{transform:translateX(9px)}
 .antenna{transform:translateY(17px)}.happy .antenna{transform:none}
-.hero{position:relative;overflow:hidden;text-align:center;color:#eafffb;border-radius:28px;padding:18px 18px 22px;margin-bottom:14px;background:#0c5a51}
-.hero p{margin:4px 0 0;color:#a9d8d1;font-size:15px}
-#hero{padding-top:34px;background:linear-gradient(#0c5a51 0 184px,#073f39 184px)}
-.shelf{display:flex;justify-content:center;align-items:flex-end;gap:4px;height:150px;margin-bottom:22px}
-.shelf .mark{transform-origin:50% 100%}.shelf .mark .ico{width:140px;height:140px;margin-bottom:-9px}
-.thing .ico{width:52px;height:52px;margin-bottom:-3px;transform-origin:50% 100%;filter:brightness(0);opacity:.2}
-.thing.on .ico{filter:none;opacity:1}.thing .telegram{margin-bottom:-9px}.thing .owner{margin-bottom:-2px}
-.persona{display:flex;align-items:center;gap:16px;text-align:left}.persona .mark .ico{width:84px;height:84px}
-.says{flex:1;min-height:92px;background:#eafffb;color:#06302c;border-radius:20px 20px 20px 5px;padding:12px 16px}.says small{color:#3d6b65;font-size:12px}.says p{color:inherit;margin:2px 0 0;font-size:16px}
 .voice{display:flex;align-items:center;gap:12px;margin:0;padding:12px 16px;font-size:14px;color:var(--soft)}.voice .ico{flex:none}.voice.off .ico{filter:grayscale(1);opacity:.5}
 .screen{max-width:360px;margin:14vh auto;padding:0 24px;text-align:center}
 .screen .mark{margin:0 auto 16px}.screen .main,#promptForm>.main{width:100%}
@@ -53,7 +47,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}he
 summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 0}
 summary::-webkit-details-marker{display:none}
 summary span{display:grid;min-width:0;flex:1}summary small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-summary::after{content:"Connect";font-size:13px;font-weight:600;border-radius:99px;padding:6px 14px;background:var(--teal);color:var(--on)}
+summary::after{content:"Set up";font-size:13px;font-weight:600;border-radius:8px;padding:6px 14px;background:var(--teal);color:var(--on)}
 .done summary::after{content:"✓ Done";background:var(--tint);color:var(--teal)}
 .step[open] summary::after{content:"Close";background:none;color:var(--soft)}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
@@ -83,29 +77,16 @@ dialog .main{width:100%;margin-top:18px}
 .gender :focus-visible+span{outline:3px solid var(--teal);outline-offset:2px}
 .tile .portrait{background:light-dark(#d5e8e4,#34494a);width:52px;height:52px;border-radius:16px;overflow:hidden}.tile .portrait+.ico{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px}
 #genderHint{margin:8px 0 0}
-.choice{display:flex;gap:4px;background:var(--bg);border-radius:99px;padding:4px;margin-top:14px}
-.choice label{flex:1;margin:0;text-align:center;position:relative}
-.choice input{position:absolute;opacity:0}
-.choice .ico{width:22px;height:22px}
-.choice span{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:99px;padding:8px}
-.choice input:checked+span{background:var(--card);box-shadow:0 1px 4px #0003}
-.choice input:focus-visible+span{outline:3px solid var(--teal)}
 #toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:99px;font-size:14px;width:max-content;max-width:92vw;z-index:3}
 /* motion: these replay only when something appears, not on the 10 second refresh */
-main>section,.step[open]>:not(summary),.screen>*{animation:rise .35s cubic-bezier(.2,.8,.2,1) both}
-.screen>:nth-child(2){animation-delay:.05s}.screen>:nth-child(3){animation-delay:.1s}.screen>:nth-child(4){animation-delay:.15s}.screen>:nth-child(5){animation-delay:.2s}
 .boxes b{animation:pop .35s cubic-bezier(.3,1.6,.5,1) both}
 .done summary::after,.chips [aria-pressed=true] .ico{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
 .code,#toast{animation:fade .25s both}
 button,a.plain,.tile{transition:transform .15s,background-color .2s,border-color .2s}
 button:active,a.plain:active{transform:scale(.96)}
+.main:active{transform:translateY(3px);box-shadow:0 1px 0 var(--key)}
 nav button:active{transform:scale(.9)}
 .list button:hover .tile{transform:scale(1.08)}
-/* a radio that is on drifts across its dial, nothing else moves by itself */
-#hero.awake .needle{animation:tune 11s 1.500s ease-in-out infinite}
-.thing.on .ico{animation:land .8s backwards}
-.mark~.thing.on .ico{animation-delay:.12s}.mark~.thing~.thing.on .ico{animation-delay:.24s}
-.says p{animation:rise .3s both}
 /* each icon has its own small move, played when its tab or row is picked */
 .ico g[class]{transform-box:fill-box;transform-origin:center}
 [aria-current] .connect .left{animation:from-left .5s cubic-bezier(.3,1.6,.5,1)}[aria-current] .connect .right{animation:from-right .5s cubic-bezier(.3,1.6,.5,1)}
@@ -114,33 +95,43 @@ nav button:active{transform:scale(.9)}
 .step[open] .pop,.theme .pop{animation:pop .45s .1s cubic-bezier(.3,1.6,.5,1) both}.step[open] .swing{animation:swing .6s}
 .theme .ico{animation:turn .45s cubic-bezier(.3,1.4,.5,1)}
 @media(hover:hover){summary:hover .tile{transform:rotate(-6deg) scale(1.06)}.chips button:hover{border-color:var(--teal)}.main:hover{transform:translateY(-1px)}}
-@keyframes tune{0%,30%,100%{transform:none}38%,60%{transform:translateX(6px)}66%,85%{transform:translateX(3px)}}
-@keyframes land{0%{transform:translateY(-190px) rotate(-22deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}45%{transform:rotate(5deg);animation-timing-function:ease-out}62%{transform:translateY(-16px) rotate(-6deg);animation-timing-function:ease-in}78%{transform:rotate(2deg)}88%{transform:translateY(-3px)}}
 @keyframes from-left{from{transform:translateX(-9px)}}
 @keyframes from-right{from{transform:translateX(9px)}}
 @keyframes write{25%{transform:translate(-6px,-2px)}50%{transform:translate(2px,1px)}75%{transform:translate(-4px,2px)}}
 @keyframes hop{40%{transform:translateY(-6px)}}
 @keyframes swing{25%{transform:rotate(-16deg)}60%{transform:rotate(10deg)}}
 @keyframes turn{from{transform:rotate(-90deg) scale(.4)}}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @keyframes pop{from{opacity:0;transform:scale(.5)}}
 @keyframes fade{from{opacity:0}}
-@media(max-width:350px){.shelf .mark .ico{width:108px;height:108px;margin-bottom:-9px}.thing .ico{width:42px;height:42px}}
+/* the hero is the radio's front: what it is doing, and a tuning dial of what is connected */
+.hero{color:#eefaf6;background:var(--enamel);border:3px solid var(--brass);border-radius:20px;padding:18px;margin-bottom:18px}
+.face{display:flex;align-items:center;gap:16px}.face .mark{flex:none;transform-origin:50% 100%}.face .mark .ico{width:112px;height:112px}
+.face h2{font-size:30px;line-height:1.05}.face p{margin:8px 0 0;color:#b6dcd4;line-height:1.35}
+.dial{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;border-radius:12px;background:#fdf1cd repeating-linear-gradient(90deg,#8a6a24 0 1px,#0000 1px 9px) 0 0/100% 10px no-repeat;box-shadow:inset 0 2px 8px #0005}
+.asleep .dial{background-color:#cfd6d2}
+.thing{position:relative;border:0;background:none;font:inherit;font-size:14px;font-weight:650;color:#4a3c18;padding:20px 0 12px;cursor:pointer}
+.thing::before{content:"";display:block;width:12px;height:12px;margin:0 auto 6px;border-radius:50%;background:#0002;box-shadow:inset 0 1px 2px #0006}
+.thing.on::before{background:var(--enamel);box-shadow:0 0 0 3px #0f5e5533}
+.pointer{position:absolute;top:0;height:19px;width:3px;margin-left:-1px;background:#c2412d;left:calc((var(--at,0) + .5)*100%/3);transition:left .7s cubic-bezier(.3,1.3,.5,1);pointer-events:none}
+.persona{display:grid;gap:10px}
+.them{justify-self:end;margin:0;max-width:80%;background:#fdf1cd;color:#3a2f10;border-radius:16px 16px 4px 16px;padding:10px 14px}
+.from{display:flex;align-items:flex-end;gap:10px}.from .mark .ico{width:52px;height:52px}
+.says{max-width:80%;background:#eefaf6;color:#0a2f2a;border-radius:16px 16px 16px 4px;padding:10px 14px}.says p{margin:0}
+@media(max-width:350px){.face .mark .ico{width:84px;height:84px}.face h2{font-size:24px}.thing{font-size:13px}}
 @media(min-width:860px){
-  nav{top:0;right:auto;width:230px;display:flex;flex-direction:column;gap:4px;padding:24px 14px;border:0;border-right:1px solid var(--line)}
+  nav{top:0;right:auto;width:230px;display:flex;flex-direction:column;gap:4px;padding:24px 14px;border:0;background:var(--enamel);border-right:3px solid var(--brass);color:#eefaf6}
+  nav button,nav button[aria-current]{color:#eefaf6}nav button .ico{filter:none;opacity:.8}.pill{background:#ffffff24;box-shadow:inset 4px 0 0 var(--brass)}
   nav button{flex-direction:row;gap:12px;height:52px;font-size:15px;padding:0 14px}
   .brand{display:flex;align-items:center;height:36px;margin-bottom:18px;font-size:20px;padding:0 10px}
-  .pill{top:82px;left:14px;width:202px;height:52px;transform:translateY(calc(var(--tab,0)*56px))}
+  .pill{top:82px;left:14px;width:202px;height:52px;border-radius:10px;transform:translateY(calc(var(--tab,0)*56px))}
   #app{padding-left:230px}
   .top{max-width:none;padding:20px 32px 0}.top .name{display:none}
-  main{max-width:1000px;padding:16px 32px 60px}
+  main{max-width:780px;padding:16px 32px 60px}
   dialog{margin:0 0 0 auto;width:420px;height:100dvh;max-height:100dvh;border-radius:26px 0 0 26px;padding:28px}
 }
 @media(min-width:1080px){
-  #connect:not([hidden]),#prompt:not([hidden]){display:grid;grid-template-columns:380px 1fr;gap:28px;align-items:start}
-  .hero{padding:34px 24px;margin:0}
-  .persona{flex-direction:column;text-align:center}.persona .mark .ico{width:150px;height:150px}.says{width:100%;border-radius:20px}
+  .hero{padding:26px}.face .mark .ico{width:150px;height:150px}.face h2{font-size:42px}
   #peopleList{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  #peopleList button{padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--card)}#peopleList .empty{grid-column:1/-1}
+  #peopleList button{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}#peopleList .empty{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

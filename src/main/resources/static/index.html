@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Anditu</title>
 <link rel="icon" href="icons/anditu.svg">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 <script src="icons.js" defer></script>
 <script src="portraits.js" defer></script>
@@ -57,14 +58,16 @@
   <main>
     <section id="connect">
       <div class="hero" id="hero">
-        <div class="shelf" aria-hidden="true">
-          <i class="thing" data-icon="whatsapp"></i>
+        <div class="face">
           <div class="mark" data-icon="anditu"></div>
-          <i class="thing" data-icon="telegram"></i>
-          <i class="thing" data-icon="owner"></i>
+          <div><h2 id="headline">Set up Anditu</h2><p id="subline"></p></div>
         </div>
-        <h2 id="headline">Set up Anditu</h2>
-        <p id="subline"></p>
+        <div class="dial" role="group" aria-label="What is connected">
+          <i class="pointer" aria-hidden="true"></i>
+          <button type="button" class="thing" data-open="stepWa">WhatsApp</button>
+          <button type="button" class="thing" data-open="stepTg">Telegram</button>
+          <button type="button" class="thing" data-open="stepMe">Admins</button>
+        </div>
       </div>
       <div class="side">
       <div class="group">
@@ -104,8 +107,8 @@
 
     <section id="prompt">
       <div class="hero persona">
-        <div class="mark awake" data-icon="anditu"></div>
-        <div class="says"><small>Example reply</small><p id="example"></p></div>
+        <p class="them">Is he around today?</p>
+        <div class="from"><div class="mark awake" data-icon="anditu"></div><div class="says"><p id="example"></p></div></div>
       </div>
       <form id="promptForm">
         <h2>How should it talk?</h2>

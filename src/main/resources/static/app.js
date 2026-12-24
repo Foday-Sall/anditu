@@ -61,13 +61,13 @@ function step(id, done, text) {
   $(id).querySelector('small').textContent = text;
 }
 
-// the radio is knocked when something heavy lands on the shelf
+// the radio gives a small jolt when something new connects
 function knock() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelector('#hero .mark').animate([
     {transform: 'none'}, {transform: 'translateY(-7px) rotate(-1.6deg)', offset: .3}, {transform: 'none', offset: .55},
     {transform: 'translateY(-2px) rotate(.8deg)', offset: .75}, {transform: 'none'}
-  ], {duration: 420, delay: 330, easing: 'ease-out'});
+  ], {duration: 420, easing: 'ease-out'});
 }
 
 // prompt boxes are only filled on sign-in, so a refresh never wipes what you are typing
@@ -87,6 +87,9 @@ async function load(first) {
   const left = done.filter(d => !d).length;
   $('hero').classList.remove('asleep', 'awake', 'happy');
   $('hero').classList.add(left === 3 ? 'asleep' : left ? 'awake' : 'happy');
+  // the dial's pointer rests on the next thing to set up
+  $('hero').style.setProperty('--at', Math.max(done.indexOf(false), 0));
+  $('hero').querySelector('.pointer').hidden = !left;
   $('headline').textContent = left ? left + (left > 1 ? ' steps left' : ' step left') : 'Anditu is ready';
   $('subline').textContent = left === 3 ? 'Connect an app to switch it on.' : left ? 'Almost there.' : 'Text it from your phone any time.';
   $('voice').textContent = s.voice ? 'Voice notes are on.' : 'Voice notes are off. Set ANDITU_TRANSCRIBE on the server.';
@@ -147,6 +150,10 @@ onSubmit('promptForm', () => api('/prompt', {style: $('style').value, about: $('
 $('remove').onclick = () => run(async () => { await api('/person/remove', person()); $('sheet').close(); }, 'Removed');
 $('person').onchange = showGender;
 $('add').onclick = () => edit();
+document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => {
+  $(b.dataset.open).open = true;
+  $(b.dataset.open).scrollIntoView({behavior: 'smooth', block: 'nearest'});
+});
 $('close').onclick = () => $('sheet').close();
 $('pair').onclick = () => run(async () => {
   const {code} = await api('/pair-code', {});
