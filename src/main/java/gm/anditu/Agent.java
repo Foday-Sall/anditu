@@ -38,12 +38,14 @@ public class Agent {
   private final Secret secret;
   private final Access access;
   private final Settings s;
+  private final Media media;
   private final Map<String, Channel> channels;
   private final List<String> hidden;
   private final Map<String, CompletableFuture<?>> tails = new ConcurrentHashMap<>();
 
   public Agent(Memory memory, Claude claude, Approvals approvals, Tasks tasks, Queue queue, Secret secret, Access access,
-      Settings s, List<Channel> channels) {
+      Settings s, List<Channel> channels, Media media) {
+    this.media = media;
     this.memory = memory;
     this.claude = claude;
     this.approvals = approvals;
@@ -58,7 +60,7 @@ public class Agent {
 
   /** Entry for chat channels: answer a waiting yes/no, else save to the queue and work in the background. */
   public void submit(Inbound in, String dedupe) {
-    if (approvals.answer(in)) return;
+    if (in.media() == null && approvals.answer(in)) return;
     long id = queue.add(dedupe, in.toJson().toString());
     if (id >= 0) inOrder(in.chatKey(), () -> deliver(id, in));
   }
@@ -117,11 +119,12 @@ public class Agent {
       return "Fresh session started. Long-term memory (messages and facts) is kept.";
     }
     String news = in.owner() && !"scheduler".equals(in.senderId()) ? memory.contactNews() : "";
-    memory.log(in.channel(), in.chatId(), in.name(), in.owner() ? "owner" : "guest", "in", in.text());
+    String said = in.media() == null ? in.text() : media.describe(in);
+    memory.log(in.channel(), in.chatId(), in.name(), in.owner() ? "owner" : "guest", "in", said);
     approvals.begin(in.chatKey(), in);
     String who = in.owner() ? "" : " from " + in.name();
     String tag = "[" + in.channel() + " " + STAMP.format(Instant.now().atZone(ZoneId.of(s.tz()))) + who + "] ";
-    Claude.Result r = claude.run(in.chatKey(), in.owner(), news + tag + in.text());
+    Claude.Result r = claude.run(in.chatKey(), in.owner(), news + tag + said);
     String text = r.error() != null ? "Error: " + r.error() : r.text();
     text = Guard.redact(in.owner() ? schedule(text, in) : SCHEDULE.matcher(text).replaceAll("").strip(), hidden);
     memory.log(in.channel(), in.chatId(), "anditu", "agent", "out", text);

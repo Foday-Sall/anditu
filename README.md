@@ -2,7 +2,7 @@
 
 A personal AI agent that lives on your VPS, powered by Claude Code. Talk to it on **WhatsApp** or **Telegram**;
 it does the work itself (install things, edit files, run commands, search the web), remembers everything across
-both channels, and can answer your contacts on your behalf. Written in Java 21 and Spring Boot, shipped as one
+both channels, reads your photos, files and voice notes, and can answer your contacts on your behalf. Written in Java 21 and Spring Boot, shipped as one
 jar.
 
 *Anditu* is from Fula, the stem of the verb "to remember".
@@ -40,6 +40,9 @@ java -jar anditu.jar            # or: mvn spring-boot:run
 
 On the VPS (needs JDK 21 and Maven): `mvn -DskipTests package`, then `java -jar target/anditu.jar`.
 For a service, copy the jar to `/opt/anditu/anditu.jar` and use `deploy/anditu.service`.
+
+Voice notes are transcribed on the VPS by `scripts/transcribe.py` (`pip install faster-whisper`, set
+`ANDITU_TRANSCRIBE`). Photos and files are kept for 7 days in `data/work/media`.
 
 ## Test
 

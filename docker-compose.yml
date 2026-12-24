@@ -11,6 +11,8 @@ services:
       --webhook-events=message
       --webhook-secret=${ANDITU_WEBHOOK_SECRET}
       --basic-auth=${ANDITU_GOWA_USER}:${ANDITU_GOWA_PASS}
+    environment:
+      - WHATSAPP_AUTO_DOWNLOAD_MEDIA=true # Anditu fetches photos and voice notes from here
     ports:
       - "127.0.0.1:3011:3000"
     volumes:

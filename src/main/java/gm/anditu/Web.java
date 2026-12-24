@@ -7,6 +7,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 
 /** Tiny HTTP helper on the JDK client. Errors name the host only, never the URL (Telegram puts the token in it). */
@@ -24,6 +26,29 @@ final class Web {
     var req = HttpRequest.newBuilder(URI.create(url)).header("Content-Type", "application/json")
         .POST(HttpRequest.BodyPublishers.ofString(json));
     return send(req, 20, headers);
+  }
+
+  /** Streams to disk and stops at the limit, so a huge file cannot fill memory or the VPS. */
+  static void download(String url, Path to, long maxBytes, String... headers) throws IOException {
+    var req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60));
+    for (int i = 0; i + 1 < headers.length; i += 2) req.header(headers[i], headers[i + 1]);
+    try {
+      var r = HTTP.send(req.build(), BodyHandlers.ofInputStream());
+      try (var body = r.body(); var out = Files.newOutputStream(to)) {
+        if (r.statusCode() >= 400) throw new IOException("status " + r.statusCode());
+        byte[] buffer = new byte[64 * 1024];
+        long total = 0;
+        for (int n; (n = body.read(buffer)) != -1; out.write(buffer, 0, n)) {
+          if ((total += n) > maxBytes) throw new IOException("file too big");
+        }
+      } catch (IOException e) {
+        Files.deleteIfExists(to);
+        throw e;
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IOException(e);
+    }
   }
 
   private static String send(HttpRequest.Builder req, int seconds, String... headers) {

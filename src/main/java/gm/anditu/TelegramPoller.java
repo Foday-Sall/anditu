@@ -51,10 +51,26 @@ class TelegramPoller {
 
   private void handle(JsonNode update) {
     JsonNode m = update.path("message");
-    String text = m.path("text").asText("").strip();
-    if (text.isEmpty() || !"private".equals(m.path("chat").path("type").asText())) return;
+    String text = m.path("text").asText(m.path("caption").asText("")).strip();
+    Media.Item item = attachment(m);
+    if (text.isEmpty() && item == null || !"private".equals(m.path("chat").path("type").asText())) return;
     String chatId = m.path("chat").path("id").asText();
     access.admit("telegram", chatId, m.path("from").path("first_name").asText(chatId), text)
-        .ifPresent(in -> agent.submit(in, "telegram:upd:" + update.path("update_id").asLong()));
+        .ifPresent(in -> agent.submit(in.with(item), "telegram:upd:" + update.path("update_id").asLong()));
+  }
+
+  private static Media.Item attachment(JsonNode m) {
+    boolean forwarded = m.has("forward_origin");
+    // Telegram lists a photo in several sizes, smallest first
+    JsonNode photo = m.path("photo");
+    if (!photo.isEmpty()) return new Media.Item("photo", photo.get(photo.size() - 1).path("file_id").asText(), "photo.jpg", forwarded);
+    for (String type : new String[] {"voice", "audio", "document", "video", "video_note"}) {
+      JsonNode f = m.path(type);
+      if (f.isMissingNode()) continue;
+      String kind = type.equals("voice") ? "voice note" : type.equals("document") ? "file" : type.replace('_', ' ');
+      String fallback = type.equals("voice") ? "voice.ogg" : type.startsWith("video") ? "video.mp4" : "file";
+      return new Media.Item(kind, f.path("file_id").asText(), f.path("file_name").asText(fallback), forwarded);
+    }
+    return null;
   }
 }

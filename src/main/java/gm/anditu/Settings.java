@@ -23,6 +23,7 @@ public record Settings(
     @DefaultValue("claude") String gowaDevice,
     @DefaultValue("") String webhookSecret,
     @DefaultValue("") String telegramToken,
+    @DefaultValue("") String transcribe,
     List<String> ownerWhatsapp,
     List<String> ownerTelegram,
     List<String> guests) {

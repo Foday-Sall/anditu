@@ -35,13 +35,26 @@ class WhatsappHook {
     JsonNode p = d.path("payload");
     String chat = p.path("chat_id").asText("");
     String text = p.path("body").asText("").strip();
+    Media.Item item = attachment(p);
     // direct messages only; own messages and groups are ignored
-    if (!"message".equals(d.path("event").asText()) || p.path("is_from_me").asBoolean() || text.isEmpty() || chat.endsWith("@g.us")) return "ok";
+    if (!"message".equals(d.path("event").asText()) || p.path("is_from_me").asBoolean() || text.isEmpty() && item == null || chat.endsWith("@g.us")) return "ok";
     String from = p.path("from").asText(chat);
     String id = p.path("id").asText("");
     access.admit("whatsapp", from, p.path("from_name").asText(from), text)
-        .ifPresent(in -> agent.submit(in, id.isEmpty() ? null : "whatsapp:msg:" + id));
+        .ifPresent(in -> agent.submit(in.with(item), id.isEmpty() ? null : "whatsapp:msg:" + id));
     return "ok";
+  }
+
+  /** GOWA sends a path string, or {path, caption}. The caption is already in "body". */
+  private static Media.Item attachment(JsonNode p) {
+    for (String type : new String[] {"image", "audio", "document", "video", "video_note"}) {
+      JsonNode f = p.path(type);
+      String path = f.isTextual() ? f.asText() : f.path("path").asText("");
+      if (path.isEmpty()) continue;
+      String kind = type.equals("image") ? "photo" : type.equals("audio") ? "voice note" : type.equals("document") ? "file" : type.replace('_', ' ');
+      return new Media.Item(kind, path, path.substring(path.lastIndexOf('/') + 1), p.path("forwarded").asBoolean());
+    }
+    return null;
   }
 
   /** Fails closed: with no secret configured nothing is accepted. */
