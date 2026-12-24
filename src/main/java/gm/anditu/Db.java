@@ -11,6 +11,7 @@ public class Db {
       CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(text, content='messages', content_rowid='id', tokenize='unicode61');
       CREATE TRIGGER IF NOT EXISTS messages_to_fts AFTER INSERT ON messages BEGIN INSERT INTO messages_fts(rowid, text) VALUES (new.id, new.text); END;
       CREATE INDEX IF NOT EXISTS idx_messages_role ON messages(role, id);
+      CREATE INDEX IF NOT EXISTS idx_messages_ts ON messages(ts);
       CREATE TABLE IF NOT EXISTS facts (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated TEXT NOT NULL DEFAULT (datetime('now')));
       CREATE TABLE IF NOT EXISTS sessions (chat_key TEXT PRIMARY KEY, session_id TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, run_at INTEGER NOT NULL, repeat_ms INTEGER, channel TEXT NOT NULL, chat_id TEXT NOT NULL, prompt TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending');

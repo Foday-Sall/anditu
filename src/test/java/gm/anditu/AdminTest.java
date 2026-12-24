@@ -42,6 +42,8 @@ class AdminTest {
   @Autowired TestRestTemplate rest;
   @Autowired Access access;
   @Autowired Context context;
+  @Autowired Memory memory;
+  @Autowired Tasks tasks;
 
   private ResponseEntity<String> call(HttpMethod method, String path, String password, Object body) {
     HttpHeaders h = new HttpHeaders();
@@ -69,6 +71,18 @@ class AdminTest {
     call(HttpMethod.POST, "/person/remove", "correct-horse", person);
     assertThat(access.admit("whatsapp", "2207001111", "Gran", "hi")).isEmpty();
     assertThat(context.build("whatsapp:2207001111", false, true)).doesNotContain("is a woman");
+  }
+
+  @Test
+  void homeShowsTheLastMessageOfEachPersonButNotTheOwner() {
+    memory.log("whatsapp", "2205550001@s.whatsapp.net", "Gran", "guest", "in", "first words");
+    memory.log("whatsapp", "2205550001", "anditu", "reply", "out", "newest words");
+    memory.log("whatsapp", "2205550002", "Me", "owner", "in", "owner secret");
+    tasks.add(System.currentTimeMillis() + 60_000, null, "send", "2205550001", "happy birthday");
+    assertThat(call(HttpMethod.GET, "/activity", "wrong", null).getStatusCode().value()).isEqualTo(401);
+    String home = call(HttpMethod.GET, "/activity", "correct-horse", null).getBody();
+    assertThat(home).contains("newest words").contains("\"number\":\"2205550001\"").contains("happy birthday").contains("\"in\":");
+    assertThat(home).doesNotContain("first words").doesNotContain("owner secret");
   }
 
   @Test

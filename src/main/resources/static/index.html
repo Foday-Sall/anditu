@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="app.css">
 <script src="icons.js" defer></script>
 <script src="portraits.js" defer></script>
+<script src="home.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -43,11 +44,15 @@
 
 <div id="app" hidden>
   <nav aria-label="Sections">
-    <i class="pill" aria-hidden="true"></i>
-    <b class="brand"><span class="logo awake" data-icon="anditu"></span>Anditu</b>
-    <button type="button" data-tab="connect" data-icon="connect">Connect</button>
-    <button type="button" data-tab="people" data-icon="people">People</button>
-    <button type="button" data-tab="prompt" data-icon="prompt">Prompt</button>
+    <b class="brand"><span class="logo awake" data-icon="anditu"></span><span>Anditu<small id="botName"></small></span></b>
+    <div class="tabs">
+      <i class="pill" aria-hidden="true"></i>
+      <button type="button" data-tab="home" data-icon="home">Home</button>
+      <button type="button" data-tab="people" data-icon="people">People<em id="peopleCount"></em></button>
+      <button type="button" data-tab="prompt" data-icon="prompt">Prompt</button>
+      <button type="button" data-tab="connect" data-icon="connect">Connect<em id="stepsCount"></em></button>
+    </div>
+    <div class="nudge" id="nudge"><b id="nudgeTitle"></b><p></p><button type="button" data-go="connect">Finish setup</button></div>
   </nav>
 
   <header class="top">
@@ -56,21 +61,25 @@
   </header>
 
   <main>
-    <section id="connect">
-      <div class="hero" id="hero">
-        <div class="face">
-          <div class="mark" data-icon="anditu"></div>
-          <div><h2 id="headline">Set up Anditu</h2><p id="subline"></p></div>
-        </div>
-        <div class="dial" role="group" aria-label="What is connected">
-          <i class="pointer" aria-hidden="true"></i>
-          <button type="button" class="thing" data-open="stepWa">WhatsApp</button>
-          <button type="button" class="thing" data-open="stepTg">Telegram</button>
-          <button type="button" class="thing" data-open="stepMe">Admins</button>
-        </div>
+    <section id="home">
+      <h2>Home</h2>
+      <div class="tiles">
+        <button type="button" class="card dark" id="hero" data-go="connect"><span><b id="headline"></b><small id="subline"></small></span><span class="mark" data-icon="anditu"></span></button>
+        <div class="card mint"><small>Messages today</small><b class="big" id="todayCount">0</b><small id="todaySplit"></small></div>
+        <button type="button" class="card" data-go="people"><small>People</small><b class="big" id="peopleBig">0</b><small>can text Anditu</small></button>
+        <div class="card"><small>Scheduled</small><b class="big" id="taskCount">0</b><small id="taskNext"></small></div>
       </div>
+      <div class="split">
+        <div class="card"><h3>Messages</h3><small>Last 14 days, in and out</small><div class="bars" id="bars"></div><div class="axis"><small id="firstDay"></small><small>Today</small></div></div>
+        <div class="card dark"><h3>Coming up</h3><ul class="soon" id="soon"></ul></div>
+      </div>
+      <div class="card"><h3>Latest chats</h3><small>The last message with each person on WhatsApp</small><ul class="list" id="chats"></ul></div>
+    </section>
+
+    <section id="connect">
+      <h2>Connect</h2>
       <div class="side">
-      <div class="group">
+      <div class="card group">
       <details class="step" id="stepWa">
         <summary><i class="tile" data-icon="whatsapp"></i><span><b>WhatsApp</b><small></small></span></summary>
         <p class="soft">Use a spare number. It becomes Anditu's own WhatsApp.</p>
@@ -102,16 +111,17 @@
     <section id="people">
       <header><h2>People</h2><button type="button" class="main" id="add">Add person</button></header>
       <p class="soft">Only these people can text Anditu. It replies to them without asking you, and they could get your instructions out of it.</p>
-      <ul class="list" id="peopleList"></ul>
+      <ul class="list card" id="peopleList"></ul>
     </section>
 
     <section id="prompt">
-      <div class="hero persona">
+      <h2>Prompt</h2>
+      <div class="card mint persona">
         <p class="them">Is he around today?</p>
         <div class="from"><div class="mark awake" data-icon="anditu"></div><div class="says"><p id="example"></p></div></div>
       </div>
-      <form id="promptForm">
-        <h2>How should it talk?</h2>
+      <form id="promptForm" class="card">
+        <h3>How should it talk?</h3>
         <div class="chips" role="group" aria-label="Quick styles">
           <button type="button" data-icon="quick" data-style="Keep replies short and use plain words." data-example="He is at work. Back at 5." aria-pressed="false">Short and plain</button>
           <button type="button" data-icon="friendly" data-style="Be warm and friendly." data-example="Hi! So good to hear from you. He is at work, back around 5!" aria-pressed="false">Friendly</button>

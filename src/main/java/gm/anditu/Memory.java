@@ -18,6 +18,10 @@ import org.springframework.stereotype.Component;
 public class Memory {
   public record Hit(String ts, String channel, String sender, String direction, String text) {}
 
+  public record Day(String day, int in, int out) {}
+
+  public record Chat(String number, String text, String ts, boolean theirs) {}
+
   private final Db db;
 
   public Memory(Db db) {
@@ -84,6 +88,21 @@ public class Memory {
         .query((rs, i) -> rs.getString(1) + " +" + rs.getString(2) + " " + rs.getString(3) + " (they sent " + rs.getInt(4)
             + ", you sent " + rs.getInt(5) + ")")
         .list();
+  }
+
+  /** Messages in and out per day (UTC) for the last two weeks. Days with none are left out. */
+  public List<Day> perDay() {
+    return db.sql("SELECT date(ts), sum(direction='in'), sum(direction='out') FROM messages WHERE ts>=date('now','-13 days') GROUP BY 1 ORDER BY 1")
+        .query((rs, i) -> new Day(rs.getString(1), rs.getInt(2), rs.getInt(3))).list();
+  }
+
+  /** The last message with each WhatsApp number in two weeks, newest first. SQLite takes the other columns from the max(id) row. */
+  public List<Chat> lastChats() {
+    return db.sql("""
+        SELECT CASE WHEN instr(chat_id,'@')>0 THEN substr(chat_id,1,instr(chat_id,'@')-1) ELSE chat_id END number, text, ts, direction, max(id)
+        FROM messages WHERE ts>=date('now','-13 days') AND channel='whatsapp' AND role NOT IN ('owner','agent')
+        GROUP BY number ORDER BY max(id) DESC LIMIT 6""")
+        .query((rs, i) -> new Chat(rs.getString(1), cut(rs.getString(2), 120), rs.getString(3), rs.getString(4).equals("in"))).list();
   }
 
   private static String cut(String s, int max) {

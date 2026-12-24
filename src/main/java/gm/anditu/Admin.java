@@ -36,10 +36,11 @@ class Admin {
   private final Claude claude;
   private final Telegram telegram;
   private final Whatsapp whatsapp;
+  private final Tasks tasks;
   private int failures;
   private long lockedUntil;
 
-  Admin(Settings s, Store store, Access access, Memory memory, Claude claude, Telegram telegram, Whatsapp whatsapp) {
+  Admin(Settings s, Store store, Access access, Memory memory, Claude claude, Telegram telegram, Whatsapp whatsapp, Tasks tasks) {
     this.s = s;
     this.store = store;
     this.access = access;
@@ -47,6 +48,7 @@ class Admin {
     this.claude = claude;
     this.telegram = telegram;
     this.whatsapp = whatsapp;
+    this.tasks = tasks;
   }
 
   @ModelAttribute
@@ -83,6 +85,11 @@ class Admin {
         "people", people, "style", read("STYLE.md"), "about", read("USER.md"),
         "bot", store.get("telegram.bot"), "telegram", !telegram.token().isBlank(),
         "whatsapp", whatsapp.linked(), "voice", !s.transcribe().isBlank());
+  }
+
+  @GetMapping("/activity")
+  Map<String, Object> activity() {
+    return Map.of("days", memory.perDay(), "chats", memory.lastChats(), "tasks", tasks.pending());
   }
 
   @PostMapping("/telegram")

@@ -17,6 +17,9 @@ const ICONS = {
       + line('M14 25v14M18 25v14M22 25v14', '#04302c', 1.4, 'opacity=".5"') + line('M12 23h13', '#fff', 1.2, 'opacity=".6"'))
     + part('right', line('M62 17c-6 0-4 15-9 15', '#1b2426', 4) + rect(39, 20, 17, 24, 4, BLACK) + rect(38, 23, 4, 18, 1.5, STEEL)
       + line('M46 25v14M50 25v14', '#fff', 1.2, 'opacity=".25"') + line('M44 22h9', '#fff', 1.2, 'opacity=".45"')),
+  home: shadow(32, 59, 26) + rect(12, 27, 40, 31, 1.5, PAPER) + rect(43, 10, 7, 14, 1, '#8c4a2e') + shape('M32 6 60 29q1 2-1 2H5q-2 0-1-2Z', TEAL)
+    + line('M32 9 12 26M32 9l20 17', '#fff', 1, 'opacity=".45"') + shape('M12 31h40v4H12Z', '#000', 'opacity=".14"') + part('pop', rect(27, 39, 11, 19, 1, LEATHER) + disc(35.5, 49, 1.1, BRASS))
+    + rect(16, 39, 8, 8, 1, 'url(#lit)', 'stroke="#7a4526" stroke-width="1.2"') + rect(41, 39, 8, 8, 1, 'url(#lit)', 'stroke="#7a4526" stroke-width="1.2"') + line('M20 39v8M45 39v8', '#7a4526', 1),
   people: shadow(32, 60, 22) + rect(15, 8, 39, 49, 2, PAPER) + line('M53 11v43', '#b9ad93', .8)
     + rect(52, 14, 6, 9, 1.5, '#1a9484') + rect(52, 25, 6, 9, 1.5, '#d9a53f') + rect(52, 36, 6, 9, 1.5, '#a8432b')
     + part('left', rect(10, 5, 42, 54, 4, LEATHER) + rect(10, 5, 8, 54, 3, '#3f1f0e', 'opacity=".55"') + line('M21 9h27v46H21z', '#d8a878', .8, 'stroke-dasharray="2 2" opacity=".8"')

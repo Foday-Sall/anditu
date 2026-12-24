@@ -30,16 +30,18 @@ function showTab(name) {
   });
 }
 
-function item(channel, number, text, action, gender) {
+function item(channel, number, text, action, gender, label = 'Edit') {
   const picture = make('i', {className: 'tile', innerHTML: (gender ? portrait(gender, number) : tag(number)) + icon(channel)});
   return make('li', {}, make('button', {type: 'button', onclick: action}, picture,
-    make('span', {}, make('b', {textContent: number}), make('small', {textContent: text}))));
+    make('span', {}, make('b', {textContent: number}), make('small', {textContent: text})), make('em', {className: 'go', textContent: label})));
 }
 
+// a person with no note yet is new: someone who wrote but is not on the list
 function edit(person) {
+  const saved = Boolean(person?.note);
   $('person').reset();
-  $('sheetTitle').textContent = person ? 'Edit person' : 'Add person';
-  $('remove').hidden = !person;
+  $('sheetTitle').textContent = saved ? 'Edit person' : 'Add person';
+  $('remove').hidden = !saved;
   if (person) {
     $('person').elements.gender.value = person.gender;
     $('number').value = person.number;
@@ -81,26 +83,30 @@ async function load(first) {
   step('stepTg', done[1], done[1] ? (s.bot ? '@' + s.bot : 'Bot saved') : 'No bot yet');
   step('stepMe', done[2], done[2] ? owners.length + (owners.length > 1 ? ' admins' : ' admin') : 'No admin yet');
   $('tgNext').hidden = !done[1] || !s.bot;
-  const things = document.querySelectorAll('.thing');
-  if (done.some((isDone, i) => isDone && !things[i].classList.contains('on'))) knock();
-  done.forEach((isDone, i) => things[i].classList.toggle('on', isDone));
   const left = done.filter(d => !d).length;
+  const mood = left === 3 ? 'asleep' : left ? 'awake' : 'happy';
+  if (mood !== 'asleep' && !$('hero').classList.contains(mood)) knock();
   $('hero').classList.remove('asleep', 'awake', 'happy');
-  $('hero').classList.add(left === 3 ? 'asleep' : left ? 'awake' : 'happy');
-  // the dial's pointer rests on the next thing to set up
-  $('hero').style.setProperty('--at', Math.max(done.indexOf(false), 0));
-  $('hero').querySelector('.pointer').hidden = !left;
+  $('hero').classList.add(mood);
   $('headline').textContent = left ? left + (left > 1 ? ' steps left' : ' step left') : 'Anditu is ready';
   $('subline').textContent = left === 3 ? 'Connect an app to switch it on.' : left ? 'Almost there.' : 'Text it from your phone any time.';
+  $('nudge').hidden = !left;
+  $('nudgeTitle').textContent = $('headline').textContent;
+  $('nudge').children[1].textContent = 'Anditu needs this before it can work for you.';
+  $('stepsCount').textContent = left || '';
+  $('peopleCount').textContent = $('peopleBig').textContent = s.people.length;
+  $('botName').textContent = s.bot ? '@' + s.bot : 'Your assistant';
   $('voice').textContent = s.voice ? 'Voice notes are on.' : 'Voice notes are off. Set ANDITU_TRANSCRIBE on the server.';
   $('voice').parentElement.classList.toggle('off', !s.voice);
   if (s.bot) $('open').dataset.bot = s.bot;
-  $('owners').replaceChildren(...owners.map(([channel, number]) => item(channel, number, 'Tap to remove', () => {
+  $('owners').replaceChildren(...owners.map(([channel, number]) => item(channel, number, channel === 'telegram' ? 'Telegram' : 'WhatsApp', () => {
     if (confirm('Remove ' + number + ' as admin?')) run(() => api('/owner/remove', {channel, number}));
-  })));
+  }, '', 'Remove')));
   $('peopleList').replaceChildren(...s.people.map(p => item('whatsapp', p.number, p.note, () => edit(p), p.gender)));
   if (!s.people.length) $('peopleList').append(make('li', {className: 'empty asleep', innerHTML: anditu() + '<p>Nobody yet. Only you can text Anditu.</p>'}));
+  showActivity(await api('/activity'), s.people);
   if (!first) return;
+  if (left === 3) showTab('connect');
   $('style').value = s.style;
   $('about').value = s.about;
   showStyles();
@@ -150,10 +156,6 @@ onSubmit('promptForm', () => api('/prompt', {style: $('style').value, about: $('
 $('remove').onclick = () => run(async () => { await api('/person/remove', person()); $('sheet').close(); }, 'Removed');
 $('person').onchange = showGender;
 $('add').onclick = () => edit();
-document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => {
-  $(b.dataset.open).open = true;
-  $(b.dataset.open).scrollIntoView({behavior: 'smooth', block: 'nearest'});
-});
 $('close').onclick = () => $('sheet').close();
 $('pair').onclick = () => run(async () => {
   const {code} = await api('/pair-code', {});
@@ -182,7 +184,8 @@ for (const chip of chips) chip.onclick = () => {
 $('style').oninput = showStyles;
 showExample('Hello! He is at work. Can I pass on a message?');
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
-showTab('connect');
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => showTab(b.dataset.go));
+showTab('home');
 const prefersDark = matchMedia('(prefers-color-scheme: dark)');
 const isDark = () => (document.documentElement.dataset.theme || (prefersDark.matches ? 'dark' : 'light')) === 'dark';
 const labelTheme = () => {
