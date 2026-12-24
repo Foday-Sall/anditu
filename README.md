@@ -27,8 +27,9 @@ Telegram (long poll) ------/        |                 \-- claude -p (each guest:
 - **The allow list lives on the dashboard only.** Add a WhatsApp number there and it can talk to a no-tools Claude that
   follows your instructions for that person. It cannot be changed from a chat. Anyone else gets no answer; you are told
   that they wrote.
-- **Sending has limits.** You see and approve each message you ask it to send (once, when you schedule it for later).
-  `ANDITU_DAILY_LIMIT` caps messages to other people (default 50). Send `stop` to halt all of it, `start` to resume.
+- **You stay in control.** You see and approve each message you ask it to send (once, when you schedule it for later).
+  Send `stop` to halt all of it, `start` to resume.
+- **Replies feel natural.** Contacts see "typing..." and get short, texting-style answers.
 - **Crash-safe.** A message is saved to the queue before work starts and replayed after a restart, in order.
 - **Your tools from chat.** The agent can search everything said on both channels, save facts, list and cancel
   scheduled tasks, say who was talked to, and message a number now or later (`fri 09:00`, `2026-12-31 09:00`).

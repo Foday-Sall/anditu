@@ -10,6 +10,9 @@ public interface Channel {
 
   void send(String chatId, String text);
 
+  /** The "typing..." sign, where the app has one. */
+  default void typing(String chatId, boolean on) {}
+
   default void sendFile(String chatId, Path file) {
     send(chatId, "(files cannot be sent here)");
   }

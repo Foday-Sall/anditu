@@ -110,21 +110,40 @@ public class Agent {
 
   private Void deliver(long id, Inbound in) {
     try {
-      if (!in.owner() && (!mayAnswer(in) || !contacts.underLimit())) {
+      if (!mayAnswer(in)) {
         // not answered, but kept so the owner can still find it
         memory.log(in.channel(), in.chatId(), in.name(), "guest", "in", in.text());
-        if (mayAnswer(in)) contacts.limitReached();
         return null;
       }
+      if (!in.owner()) typing(in, true);
       Reply reply = turn(in);
+      if (!in.owner()) pause(reply.text());
       if (mayAnswer(in)) send(in, reply); // they may have been removed, or stop said, while Claude was thinking
     } catch (RuntimeException e) {
       log.error("turn failed: {}", e.toString());
       if (in.owner()) send(in.channel(), in.chatId(), "Anditu hit an error (" + e.getClass().getSimpleName() + "). Please try again.");
     } finally {
+      if (!in.owner()) typing(in, false);
       queue.done(id);
     }
     return null;
+  }
+
+  private void typing(Inbound in, boolean on) {
+    try {
+      channels.get(in.channel()).typing(in.chatId(), on);
+    } catch (RuntimeException e) {
+      log.debug("typing not shown: {}", e.getClass().getSimpleName());
+    }
+  }
+
+  /** About as long as a quick typist needs, so a reply does not land the instant the question did. */
+  private void pause(String text) {
+    try {
+      Thread.sleep(Math.min(8000, 40L * text.length()));
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
   }
 
   private boolean mayAnswer(Inbound in) {
@@ -143,13 +162,18 @@ public class Agent {
     String who = in.owner() ? "" : " from " + in.name();
     String tag = "[" + in.channel() + " " + STAMP.format(Instant.now().atZone(ZoneId.of(s.tz()))) + who + "] ";
     Claude.Result r = claude.run(in.chatKey(), in.owner(), news + tag + said);
+    // a contact never sees an error: they get nothing and the owner is told
+    if (r.error() != null && !in.owner()) {
+      contacts.tellOwner("I could not answer " + in.name() + ": " + r.error());
+      return plain(in, "");
+    }
     String raw = r.error() != null ? "Error: " + r.error() : r.text();
     Reply reply = in.owner() ? Reply.parse(schedule(raw, in), in.channel(), claude.workDir())
         : plain(in, Reply.strip(SCHEDULE.matcher(raw).replaceAll("")));
     String text = Guard.redact(reply.text(), hidden());
     String to = chatOn(reply.channel(), in);
-    memory.log(to == null ? in.channel() : reply.channel(), to == null ? in.chatId() : to, "anditu", in.owner() ? "agent" : "reply", "out", text);
-    if (text.isBlank() && reply.files().isEmpty() && reply.refused().isEmpty()) text = "(no reply)";
+    if (in.owner() || !text.isBlank()) memory.log(to == null ? in.channel() : reply.channel(), to == null ? in.chatId() : to, "anditu", in.owner() ? "agent" : "reply", "out", text);
+    if (in.owner() && text.isBlank() && reply.files().isEmpty() && reply.refused().isEmpty()) text = "(no reply)";
     return new Reply(text, reply.channel(), reply.files(), reply.refused());
   }
 

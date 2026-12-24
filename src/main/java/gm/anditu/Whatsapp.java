@@ -28,6 +28,11 @@ class Whatsapp implements Channel {
     }
   }
 
+  public void typing(String chatId, boolean on) {
+    Web.post(s.gowaUrl() + "/send/chat-presence", Web.JSON.createObjectNode().put("phone", chatId).put("action", on ? "start" : "stop").toString(),
+        "Authorization", auth(), "X-Device-Id", s.gowaDevice());
+  }
+
   public void sendFile(String chatId, Path file) {
     try {
       Web.upload(s.gowaUrl() + "/send/file", Map.of("phone", chatId), "file", file,
