@@ -1,5 +1,6 @@
-:root{color-scheme:light dark;--bg:light-dark(#f5f7f7,#0e1112);--card:light-dark(#fff,#181c1e);--ink:light-dark(#101817,#eef3f2);--soft:light-dark(#5d6b6a,#97a5a4);--line:light-dark(#e2e8e7,#282e30);--teal:light-dark(#0f766e,#3cc9b7);--on:light-dark(#fff,#06201d);--tint:light-dark(#e3f2ef,#14302d);--bad:light-dark(#b3362d,#ff8a7e)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--dim:1;--bg:light-dark(#f5f7f7,#0e1112);--card:light-dark(#fff,#181c1e);--ink:light-dark(#101817,#eef3f2);--soft:light-dark(#5d6b6a,#97a5a4);--line:light-dark(#e2e8e7,#282e30);--teal:light-dark(#0f766e,#3cc9b7);--on:light-dark(#fff,#06201d);--tint:light-dark(#e3f2ef,#14302d);--bad:light-dark(#b3362d,#ff8a7e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--dim:1.3}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--dim:1.3}}
 *{box-sizing:border-box}
 [hidden],#toast:empty{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif}
@@ -16,18 +17,19 @@ button,a.plain{font:inherit;font-weight:600;cursor:pointer;border:0;background:n
 .ico{display:block;width:28px;height:28px;overflow:visible}
 .mark .ico{width:104px;height:104px;margin:auto}
 .logo .ico{width:30px;height:30px;margin-right:9px}
-.tile{position:relative;width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:16px;background:var(--tint)}.tile .ico{width:36px;height:36px}
-.tile .face{width:44px;height:44px}.tile .face+.ico{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px}
-/* moods */
-.shut,.smile,.asleep .open,.happy .open{display:none}.asleep .shut,.happy .smile{display:inline}
-.look{transform:translate(var(--look-x,0),var(--look-y,0));transition:transform .15s ease-out}
+.tile{position:relative;width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:16px;background:var(--tint)}.tile .ico{width:42px;height:42px}
+.tile .tag{width:44px;height:44px}.tile .tag+.ico{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px}
+/* the radio: off, on, and antenna up when all is linked */
+.on,.needle,.antenna{transition:opacity .5s,transform .7s cubic-bezier(.3,1.2,.5,1)}
+.asleep .on{opacity:0}.asleep .needle{transform:translateX(-4px)}.happy .needle{transform:translateX(9px)}
+.antenna{transform:translateY(17px)}.happy .antenna{transform:none}
 .hero{position:relative;overflow:hidden;text-align:center;color:#eafffb;border-radius:28px;padding:18px 18px 22px;margin-bottom:14px;background:#0c5a51}
 .hero p{margin:4px 0 0;color:#a9d8d1;font-size:15px}
 #hero{padding-top:34px;background:linear-gradient(#0c5a51 0 184px,#073f39 184px)}
 .shelf{display:flex;justify-content:center;align-items:flex-end;gap:4px;height:150px;margin-bottom:22px}
-.shelf .mark{transform-origin:50% 100%}.shelf .mark .ico{width:144px;height:144px;margin-bottom:-12px}
+.shelf .mark{transform-origin:50% 100%}.shelf .mark .ico{width:140px;height:140px;margin-bottom:-9px}
 .thing .ico{width:52px;height:52px;margin-bottom:-3px;transform-origin:50% 100%;filter:brightness(0);opacity:.2}
-.thing.on .ico{filter:none;opacity:1}.thing .telegram{margin-bottom:-5px}
+.thing.on .ico{filter:none;opacity:1}.thing .telegram{margin-bottom:-9px}.thing .owner{margin-bottom:-2px}
 .persona{display:flex;align-items:center;gap:16px;text-align:left}.persona .mark .ico{width:84px;height:84px}
 .says{flex:1;min-height:92px;background:#eafffb;color:#06302c;border-radius:20px 20px 20px 5px;padding:12px 16px}.says small{color:#3d6b65;font-size:12px}.says p{color:inherit;margin:2px 0 0;font-size:16px}
 .voice{display:flex;align-items:center;gap:12px;margin:0;padding:12px 16px;font-size:14px;color:var(--soft)}.voice .ico{flex:none}.voice.off .ico{filter:grayscale(1);opacity:.5}
@@ -36,7 +38,7 @@ button,a.plain{font:inherit;font-weight:600;cursor:pointer;border:0;background:n
 nav{position:fixed;z-index:2;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
 nav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--soft);padding:6px 0}
 nav button[aria-current]{color:var(--teal)}
-nav button .ico{filter:grayscale(1);opacity:.55;transition:filter .25s,opacity .25s}
+nav button .ico{width:32px;height:32px;filter:grayscale(1) brightness(var(--dim));opacity:.7;transition:filter .25s,opacity .25s}
 nav button[aria-current] .ico{filter:none;opacity:1}
 .pill{position:absolute;top:8px;left:calc(100%/6 - 46px);width:92px;height:58px;border-radius:18px;background:var(--tint);transform:translateX(calc(var(--tab,0)*100vw/3));transition:transform .4s cubic-bezier(.3,1.35,.5,1)}
 .brand{display:none}
@@ -91,29 +93,24 @@ button,a.plain,.tile{transition:transform .15s,background-color .2s,border-color
 button:active,a.plain:active{transform:scale(.96)}
 nav button:active{transform:scale(.9)}
 .list button:hover .tile{transform:scale(1.08)}
-/* Anditu breathes from the feet up, blinks, and now and then glances at what is on the shelf */
-.ico .body{transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite}
-.asleep .body{animation-duration:6s}
-.open{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
-#hero .look{animation:glance 9s 2s infinite}
-.logo .body{animation:none!important}
-.thing.on .ico{animation:land .75s backwards}
+/* a radio that is on drifts across its dial, nothing else moves by itself */
+#hero.awake .needle{animation:tune 11s 1.500s ease-in-out infinite}
+.thing.on .ico{animation:land .8s backwards}
 .mark~.thing.on .ico{animation-delay:.12s}.mark~.thing~.thing.on .ico{animation-delay:.24s}
 .says p{animation:rise .3s both}
 /* each icon has its own small move, played when its tab or row is picked */
-.ico g{transform-box:fill-box;transform-origin:center}
+.ico g[class]{transform-box:fill-box;transform-origin:center}
 [aria-current] .connect .left{animation:from-left .5s cubic-bezier(.3,1.6,.5,1)}[aria-current] .connect .right{animation:from-right .5s cubic-bezier(.3,1.6,.5,1)}
-[aria-current] .people .left{animation:hop .45s}[aria-current] .people .right{animation:hop .45s .1s}
-[aria-current] .k1,[aria-current] .k3{animation:from-left .5s}[aria-current] .k2{animation:from-right .5s}
+[aria-current] .people .left{animation:hop .45s}
+[aria-current] .pen{animation:write .7s}
 .step[open] .pop,.theme .pop{animation:pop .45s .1s cubic-bezier(.3,1.6,.5,1) both}.step[open] .swing{animation:swing .6s}
 .theme .ico{animation:turn .45s cubic-bezier(.3,1.4,.5,1)}
 @media(hover:hover){summary:hover .tile{transform:rotate(-6deg) scale(1.06)}.chips button:hover{border-color:var(--teal)}.main:hover{transform:translateY(-1px)}}
-@keyframes breathe{50%{transform:scale(1.012,.975)}}
-@keyframes glance{0%,52%,100%{translate:0}56%,66%{translate:-4px 1px}71%,86%{translate:4px 1px}91%{translate:0}}
-@keyframes land{0%{transform:translateY(-170px) rotate(-14deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}45%{transform:scale(1.22,.72)}62%{transform:translateY(-14px) scale(.95,1.06) rotate(4deg)}78%{transform:scale(1.07,.93)}90%{transform:scale(.99,1.02)}}
-@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+@keyframes tune{0%,30%,100%{transform:none}38%,60%{transform:translateX(6px)}66%,85%{transform:translateX(3px)}}
+@keyframes land{0%{transform:translateY(-190px) rotate(-22deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}45%{transform:rotate(5deg);animation-timing-function:ease-out}62%{transform:translateY(-16px) rotate(-6deg);animation-timing-function:ease-in}78%{transform:rotate(2deg)}88%{transform:translateY(-3px)}}
 @keyframes from-left{from{transform:translateX(-9px)}}
 @keyframes from-right{from{transform:translateX(9px)}}
+@keyframes write{25%{transform:translate(-6px,-2px)}50%{transform:translate(2px,1px)}75%{transform:translate(-4px,2px)}}
 @keyframes hop{40%{transform:translateY(-6px)}}
 @keyframes swing{25%{transform:rotate(-16deg)}60%{transform:rotate(10deg)}}
 @keyframes turn{from{transform:rotate(-90deg) scale(.4)}}

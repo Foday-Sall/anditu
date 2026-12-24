@@ -31,7 +31,7 @@ function showTab(name) {
 }
 
 function item(channel, number, text, action) {
-  const picture = make('i', {className: 'tile', innerHTML: face(number) + icon(channel)});
+  const picture = make('i', {className: 'tile', innerHTML: tag(number) + icon(channel)});
   return make('li', {}, make('button', {type: 'button', onclick: action}, picture,
     make('span', {}, make('b', {textContent: number}), make('small', {textContent: text}))));
 }
@@ -53,13 +53,13 @@ function step(id, done, text) {
   $(id).querySelector('small').textContent = text;
 }
 
-// Anditu jumps when something new lands on the shelf: crouch, leap, land heavy, settle
-function hop() {
+// the radio is knocked when something heavy lands on the shelf
+function knock() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelector('#hero .mark').animate([
-    {transform: 'none'}, {transform: 'scale(1.1,.86)', offset: .2}, {transform: 'translateY(-26px) scale(.95,1.07)', offset: .48},
-    {transform: 'scale(1.12,.84)', offset: .72}, {transform: 'scale(.98,1.03)', offset: .87}, {transform: 'none'}
-  ], {duration: 620, delay: 380, easing: 'ease-in-out'});
+    {transform: 'none'}, {transform: 'translateY(-7px) rotate(-1.6deg)', offset: .3}, {transform: 'none', offset: .55},
+    {transform: 'translateY(-2px) rotate(.8deg)', offset: .75}, {transform: 'none'}
+  ], {duration: 420, delay: 330, easing: 'ease-out'});
 }
 
 // prompt boxes are only filled on sign-in, so a refresh never wipes what you are typing
@@ -73,13 +73,13 @@ async function load(first) {
   step('stepTg', done[1], done[1] ? (s.bot ? '@' + s.bot : 'Bot saved') : 'No bot yet');
   step('stepMe', done[2], done[2] ? 'Paired' : 'Not paired yet');
   const things = document.querySelectorAll('.thing');
-  if (done.some((isDone, i) => isDone && !things[i].classList.contains('on'))) hop();
+  if (done.some((isDone, i) => isDone && !things[i].classList.contains('on'))) knock();
   done.forEach((isDone, i) => things[i].classList.toggle('on', isDone));
   const left = done.filter(d => !d).length;
   $('hero').classList.remove('asleep', 'awake', 'happy');
   $('hero').classList.add(left === 3 ? 'asleep' : left ? 'awake' : 'happy');
   $('headline').textContent = left ? left + (left > 1 ? ' steps left' : ' step left') : 'Anditu is ready';
-  $('subline').textContent = left === 3 ? 'Connect an app to wake it up.' : left ? 'Almost there.' : 'Text it from your phone any time.';
+  $('subline').textContent = left === 3 ? 'Connect an app to switch it on.' : left ? 'Almost there.' : 'Text it from your phone any time.';
   $('voice').textContent = s.voice ? 'Voice notes are on.' : 'Voice notes are off. Set ANDITU_TRANSCRIBE on the server.';
   $('voice').parentElement.classList.toggle('off', !s.voice);
   if (s.bot) $('open').dataset.bot = s.bot;
@@ -168,14 +168,10 @@ $('theme').onclick = () => {
   try { localStorage.setItem('anditu-theme', theme); } catch {}
   labelTheme();
 };
-// Anditu's eyes follow the pointer, and close while you type the password
-addEventListener('pointermove', e => {
-  document.documentElement.style.setProperty('--look-x', (e.clientX / innerWidth - .5) * 6 + 'px');
-  document.documentElement.style.setProperty('--look-y', (e.clientY / innerHeight - .5) * 4 + 'px');
-}, {passive: true});
-const loginFace = document.querySelector('#login .mark').classList;
-$('password').onfocus = () => loginFace.replace('awake', 'asleep');
-$('password').onblur = () => loginFace.replace('asleep', 'awake');
+// the radio on the login page switches on when you start
+const loginRadio = document.querySelector('#login .mark').classList;
+$('password').onfocus = () => loginRadio.replace('asleep', 'awake');
+$('password').onblur = () => loginRadio.replace('awake', 'asleep');
 prefersDark.onchange = labelTheme;
 labelTheme();
 setInterval(() => !$('app').hidden && document.visibilityState === 'visible' && load().catch(() => {}), 10000);

@@ -1,67 +1,74 @@
-// Our own icon set: every part is a solid block with a darker edge under it. Colours come from the gradients in index.html.
-const solid = (d, face, edge, name = '') => `<g class="${name}"><path d="${d}" fill="${edge}" transform="translate(0 3.500)"/><path d="${d}" fill="${face}"/></g>`;
-const box = (x, y, w, h, r) => `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
-const disc = (x, y, r) => box(x - r, y - r, 2 * r, 2 * r, r);
+// Our own icon set: real objects in metal, glass, paper and leather. Materials are the gradients in index.html.
+const rect = (x, y, w, h, r, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
+const disc = (x, y, r, fill, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${more}/>`;
+const shape = (d, fill, more = '') => `<path d="${d}" fill="${fill}" ${more}/>`;
 const line = (d, colour, width, more = '') => `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
-const shine = d => line(d, '#fff', 3, 'opacity=".55"');
-const teal = (d, name) => solid(d, 'url(#teal)', '#0a5a51', name);
-const deep = (d, name) => solid(d, 'url(#deep)', '#04302c', name);
-const amber = (d, name) => solid(d, 'url(#amber)', '#b9621a', name);
-const INK = '#04302c';
-const DROP = 'M33 5c15 0 26 11 26 25S48 55 33 55H11c-3 0-4-3-2-5l4-5C8 41 6 36 6 30 6 16 18 5 33 5Z';
+const part = (name, body) => `<g class="${name}">${body}</g>`;
+const shadow = (x, y, w) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="1.800" fill="#000" opacity=".28" filter="url(#soft)"/>`;
+const [TEAL, STEEL, BRASS, PAPER, LEATHER, BLACK] = ['teal', 'steel', 'brass', 'paper', 'leather', 'black'].map(m => `url(#${m})`);
+
+const bulb = lit => (lit ? disc(32, 24, 27, 'url(#glow)') : '')
+  + shape('M32 5a18 18 0 0 1 11 32c-3 3-4 5-4 8H25c0-3-1-5-4-8A18 18 0 0 1 32 5Z', lit ? 'url(#lit)' : 'url(#glass)', `stroke="${lit ? '#d99a2b' : '#7f9294'}" stroke-width=".8"`)
+  + line('M27 44l-2-15 4 3 3-4 3 4 4-3-2 15', lit ? '#a85c00' : '#5d6b6d', 1.2) + line('M20 22q1-9 9-12', '#fff', 2.5, 'opacity=".8"')
+  + rect(25, 45, 14, 4, 1.5, STEEL) + rect(25.5, 49.5, 13, 4, 1.5, STEEL) + rect(26.5, 54, 11, 3, 1.5, STEEL) + rect(29, 57, 6, 3, 1.5, '#20292b');
 
 const ICONS = {
-  connect: line('M3 46c5 0 6-6 9-10', 'url(#deep)', 5) + line('M61 16c-5 0-6 6-9 10', 'url(#amber)', 5)
-    + `<g class="left">${line('M29 27h7M29 37h7', '#b9621a', 4)}${teal(box(9, 19, 21, 25, 8))}${shine('M14 27q1-3 5-3')}</g>`
-    + `<g class="right">${amber(box(37, 19, 19, 25, 8))}${shine('M42 27q1-3 4-3')}</g>`,
-  people: `<g class="right">${amber(disc(44, 21, 9))}${amber('M30 52c0-12 5-18 14-18s15 6 15 16q0 4-4 4H34q-4 0-4-2Z')}</g>`
-    + `<g class="left">${teal(disc(23, 18, 12))}${teal('M4 52c0-13 7-19 19-19s19 6 19 19q0 4-4 4H8q-4 0-4-4Z')}${shine('M16 16q1-5 6-6')}</g>`,
-  prompt: teal(box(6, 7, 52, 47, 14)) + line('M17 20h30M17 31h30M17 42h30', INK, 4, 'opacity=".55"')
-    + amber(disc(38, 19, 5), 'knob k1') + amber(disc(24, 30, 5), 'knob k2') + amber(disc(41, 41, 5), 'knob k3'),
-  whatsapp: deep(box(9, 4, 30, 53, 9)) + `<path d="${box(14, 11, 20, 37, 4)}" fill="#d9f3ee"/>`
-    + `<g class="pop">${teal('M30 19h22a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7H39l-9 7 1-7a7 7 0 0 1-8-7V26a7 7 0 0 1 7-7Z')}`
-    + '<g fill="#fff"><circle cx="32" cy="31" r="2.800"/><circle cx="41" cy="31" r="2.800"/><circle cx="50" cy="31" r="2.800"/></g></g>',
-  telegram: line('M32 17V9', INK, 4) + amber(disc(32, 8, 5), 'pop') + deep(box(2, 28, 12, 16, 5)) + deep(box(50, 28, 12, 16, 5))
-    + teal(box(8, 16, 48, 39, 16)) + `<path d="${box(15, 24, 34, 22, 10)}" fill="${INK}"/>`
-    + '<g class="eyes" fill="url(#amber)"><circle cx="25" cy="33" r="3.800"/><circle cx="39" cy="33" r="3.800"/></g>' + line('M28 40q4 3 8 0', '#ffc65c', 2.5),
-  owner: `<g class="swing">${amber('M36 33l20 20v7h-9v-5h-6v-6h-6L29 42Z')}${amber(disc(23, 23, 17))}<circle cx="19" cy="19" r="6" fill="#7a3d0c"/>${shine('M11 23q0-9 8-11')}</g>`,
-  mic: teal(box(21, 4, 22, 34, 11)) + shine('M27 17q0-6 5-7') + line('M12 29c0 12 8 19 20 19s20-7 20-19M32 48v9M22 58h20', 'url(#amber)', 5),
-  quick: amber('M36 3 12 34c-2 2 0 5 2 5h13l-4 20c0 3 3 4 5 1l24-31c2-2 0-5-2-5H37l4-19c0-3-3-4-5-2Z'),
-  friendly: amber(disc(32, 30, 26)) + `<circle cx="23" cy="25" r="3.500" fill="${INK}"/><circle cx="41" cy="25" r="3.500" fill="${INK}"/>` + line('M19 36q13 14 26 0', INK, 5),
-  formal: teal('M6 17q0-5 5-3l17 9v14l-17 9q-5 2-5-3Z') + teal('M58 17q0-5-5-3l-17 9v14l17 9q5 2 5-3Z') + amber(box(25, 21, 14, 18, 6)),
-  language: teal('M12 5h26a8 8 0 0 1 8 8v13a8 8 0 0 1-8 8H21l-10 8V34a8 8 0 0 1-7-8V13a8 8 0 0 1 8-8Z') + line('M15 19q5-7 9 0t9 0', '#fff', 4)
-    + amber('M33 27h19a8 8 0 0 1 8 8v9a8 8 0 0 1-7 8v8l-9-8H33a8 8 0 0 1-8-8v-9a8 8 0 0 1 8-8Z') + line('M35 40h16', INK, 4),
-  sun: line('M32 5v5M32 54v5M5 32h5M54 32h5M13 13l3 3M48 48l3 3M51 13l-3 3M16 48l-3 3', 'url(#amber)', 6) + amber(disc(32, 31, 13)),
-  moon: teal('M37 6A26 26 0 1 0 58 40 21 21 0 0 1 37 6Z') + amber('M49 10l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z', 'pop')
+  connect: part('left', line('M2 47c6 0 4-15 9-15', '#1b2426', 4) + rect(27, 25.5, 10, 3.5, 1, BRASS) + rect(27, 35, 10, 3.5, 1, BRASS) + rect(9, 21, 19, 22, 4, TEAL)
+      + line('M14 25v14M18 25v14M22 25v14', '#04302c', 1.4, 'opacity=".5"') + line('M12 23h13', '#fff', 1.2, 'opacity=".6"'))
+    + part('right', line('M62 17c-6 0-4 15-9 15', '#1b2426', 4) + rect(39, 20, 17, 24, 4, BLACK) + rect(38, 23, 4, 18, 1.5, STEEL)
+      + line('M46 25v14M50 25v14', '#fff', 1.2, 'opacity=".25"') + line('M44 22h9', '#fff', 1.2, 'opacity=".45"')),
+  people: shadow(32, 60, 22) + rect(15, 8, 39, 49, 2, PAPER) + line('M53 11v43', '#b9ad93', .8)
+    + rect(52, 14, 6, 9, 1.5, '#1a9484') + rect(52, 25, 6, 9, 1.5, '#d9a53f') + rect(52, 36, 6, 9, 1.5, '#a8432b')
+    + part('left', rect(10, 5, 42, 54, 4, LEATHER) + rect(10, 5, 8, 54, 3, '#3f1f0e', 'opacity=".55"') + line('M21 9h27v46H21z', '#d8a878', .8, 'stroke-dasharray="2 2" opacity=".8"')
+      + rect(26, 17, 18, 11, 1.5, BRASS) + line('M29 21h12M29 24h8', '#5c3a0c', 1.1) + line('M20 6.500h28', '#fff', 1, 'opacity=".35"')),
+  prompt: shadow(29, 60, 20) + rect(9, 7, 37, 51, 2.5, '#c9bea6') + rect(8, 5, 37, 51, 2.5, PAPER) + rect(8, 5, 37, 8, 2.5, LEATHER)
+    + line('M13 21h27M13 28h27M13 35h27M13 42h27M13 49h27', '#9fb7bd', .8) + line('M13 20q3-4 5 0t5 0 5 0 5 0M13 27q3-4 5 0t5 0 5 0', '#1c3f6b', 1.3)
+    + `<g transform="translate(42 33) rotate(38)">${part('pen', rect(-4, -31, 8, 32, 3.5, BLACK) + rect(-4, -12, 8, 3, 0, BRASS) + rect(-1, -27, 2, 13, 1, BRASS) + shape('M-3 1h6l-1 5-2 9-2-9Z', STEEL) + line('M0 7v6', '#20292b', .6) + line('M-2.300-28v26', '#fff', .9, 'opacity=".4"'))}</g>`,
+  whatsapp: shadow(32, 61.5, 15) + rect(16.500, 2, 31, 59, 6.500, STEEL) + rect(17.5, 3, 29, 57, 5.500, '#0b1113') + rect(19, 5, 26, 53, 4, 'url(#screen)')
+    + rect(27, 7, 10, 2.5, 1.2, '#0b1113') + rect(21.5, 15, 15, 8, 2.5, '#fff') + line('M24 18h10M24 20.500h6', '#93a5a6', 1)
+    + part('pop', rect(26, 26, 16.500, 8, 2.5, '#0f766e') + line('M28.500 29h11M28.500 31.500h7', '#c8f3ec', 1)) + rect(21.5, 37, 12, 6, 2.5, '#fff') + line('M24 40h7', '#93a5a6', 1)
+    + rect(21.5, 50, 21, 5, 2.5, '#fff', 'opacity=".85"') + shape('M34 5h11v20L23 58h-4V40Z', '#fff', 'opacity=".13"'),
+  telegram: shadow(32, 54.5, 26) + rect(4, 13, 56, 40, 2.5, PAPER) + shape('M5 52 26 32M59 52 38 32', 'none', 'stroke="#b8ac92" stroke-width="1"')
+    + part('flap', shape('M4.500 15.500 32 38.500l27.500-23z', '#000', 'opacity=".16" filter="url(#soft)"') + shape('M5 14.500Q5 13 7 13h50q2 0 2 1.500L34 35q-2 1.500-4 0Z', 'url(#flap)', 'stroke="#c9bea6" stroke-width=".7"'))
+    + part('pop', shape('M32 26c4-1 5 2 7 3s2 4 1 6-2 5-5 5-4 2-7 0-5-2-5-5 0-4 1-6 4-2 8-3Z', TEAL) + disc(32, 33.300, 4.600, 'none', 'stroke="#064c44" stroke-width="1.100"') + line('M27 30q2-2 4-2.400', '#fff', 1, 'opacity=".6"')),
+  owner: `<g transform="rotate(-38 32 32)">${part('swing', shape('M32 2a12 12 0 1 1 0 24 12 12 0 0 1 0-24Zm0 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z', BRASS, 'fill-rule="evenodd" stroke="#7a4d10" stroke-width=".7"')
+    + shape('M34 44h8v5h-3v3h4v6h-9Z', BRASS, 'stroke="#7a4d10" stroke-width=".7"') + rect(29.300, 27, 5.500, 35, 1.8, BRASS, 'stroke="#7a4d10" stroke-width=".7"') + rect(27, 25, 10, 4, 1.5, BRASS, 'stroke="#7a4d10" stroke-width=".7"')
+    + line('M24 11q2-5 7-6M31 31v28', '#fff', 1.2, 'opacity=".75"'))}</g>`,
+  mic: shadow(32, 61, 15) + rect(30, 42, 4, 14, 1, STEEL) + rect(19, 55, 26, 5, 2.5, BLACK) + line('M17 24v4a15 15 0 0 0 30 0v-4', '#59666a', 3)
+    + rect(21, 3, 22, 36, 11, STEEL) + rect(21, 3, 22, 22, 10, 'url(#mesh)') + rect(21, 23, 22, 4, 0, TEAL) + line('M25 10v22', '#fff', 1.5, 'opacity=".6"'),
+  quick: shadow(32, 60.5, 17) + rect(28, 3, 8, 9, 2, BRASS) + `<g transform="rotate(42 32 36)">${rect(29.5, 8, 5, 6, 1.5, STEEL)}</g>` + disc(32, 36, 23, STEEL) + disc(32, 36, 19, '#4e5a5e') + disc(32, 36, 18, PAPER)
+    + line('M32 20.500v4M32 47.500v4M16.500 36h4M43.500 36h4M21 25l2 2M43 25l-2 2M21 47l2-2M43 47l-2-2', '#20292b', 1.4) + shape('M32 36V21A15 15 0 0 1 45 28.500Z', '#1a9484', 'opacity=".3"') + line('M30 39.500 43.500 29', '#c0392b', 1.8) + disc(32, 36, 2.2, '#20292b') + line('M17 27q4-8 11-10', '#fff', 1.8, 'opacity=".8"'),
+  // a glass of attaya, the tea you share with friends
+  friendly: shadow(32, 60, 13) + shape('M18 10h28l-4 46a4 4 0 0 1-4 3.500H26a4 4 0 0 1-4-3.500Z', 'url(#glass)', 'stroke="#8ea3a5" stroke-width=".8"') + shape('M19.800 24h24.400l-2.800 30a3 3 0 0 1-3 2.500H25.600a3 3 0 0 1-3-2.500Z', 'url(#tea)')
+    + shape('M19.300 19q3-3 6-1t7-1 7 1 5.300 1l-.600 7q-6 3-12 1t-12-1Z', '#f3e3c3') + `<g fill="#fff" opacity=".8">${disc(25, 21, 1.5, '#fff')}${disc(33, 20, 1.8, '#fff')}${disc(39, 22, 1.2, '#fff')}</g>`
+    + '<ellipse cx="32" cy="10" rx="14" ry="2.500" fill="#fff" fill-opacity=".35" stroke="#8ea3a5" stroke-width=".8"/>' + line('M23 15l3 38', '#fff', 2, 'opacity=".6"'),
+  formal: shape('M32 17 18 5 7 12l13 19 12-14Zm0 0L46 5l11 7-13 19-12-14Z', PAPER, 'stroke="#b8ac92" stroke-width=".8"') + shape('M28 24 21 52l11 10 11-10-7-28Z', TEAL)
+    + shape('M27 28.500l11 6 1 4-13-7ZM24.500 38l16 8.500 1 4-18-9.500ZM22 48l13 7-2.500 6Z', BRASS, 'opacity=".85"') + shape('M26 15h12l-2.500 10h-7Z', TEAL, 'stroke="#064c44" stroke-width=".8"') + line('M29 17l1.500 6', '#fff', 1.3, 'opacity=".5"'),
+  language: shadow(32, 61, 15) + shape('M21 57q11-7 22 0v3H21Z', LEATHER) + rect(30, 48, 4, 8, 1, BRASS) + line('M44 5a24 24 0 1 1-29 34', '#b98324', 2.6) + disc(31, 26, 18.5, 'url(#sea)')
+    + shape('M25 11.500l8-1.500 7 4 2 6 6 2-5 7-2 7-5 5.500-4-1-1.500-8.500-3-4.500-7 .500-4-5 2-6Z', '#d8bd84') + shape('M14 19l4-3-1 6-3 3Z', '#d8bd84') + line('M13 26q18 7 36 0M31 7.500q-9 18 0 37', '#fff', .7, 'opacity=".35"') + line('M18 18q3-6 9-8', '#fff', 2, 'opacity=".6"'),
+  sun: bulb(true),
+  moon: bulb(false)
 };
 
 const svg = (name, body) => `<svg class="ico ${name}" viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
 const icon = name => svg(name, ICONS[name]);
 
-// Anditu itself. The mood class on any parent (asleep, awake, happy) picks the eyes.
-const anditu = () => svg('anditu', `<g class="body">${teal(DROP)}${shine('M15 24q3-10 14-11')}<path d="${box(14, 21, 38, 20, 10)}" fill="${INK}"/>`
-  + '<g class="open"><g class="look" fill="url(#amber)"><rect x="21" y="26" width="7" height="10" rx="3.500"/><rect x="38" y="26" width="7" height="10" rx="3.500"/></g></g>'
-  + line('M20 32q4.500 3 9 0M37 32q4.500 3 9 0', '#ffc65c', 3, 'class="shut"') + line('M20 33q4.500-7 9 0M37 33q4.500-7 9 0', '#ffc65c', 3.500, 'class="smile"') + '</g>');
+// Anditu is a desk radio. The mood class on any parent switches it: asleep is off, awake is on, happy raises the antenna.
+const anditu = () => svg('anditu', shadow(32, 60, 28) + part('antenna', rect(52, -2, 1.6, 24, .8, STEEL) + disc(52.800, -2, 1.7, STEEL)) + line('M15 23v-7q0-4 4-4h20q4 0 4 4v7', '#6d7a7e', 3) + line('M15.500 22v-6q0-3.500 3.500-3.500h20', '#fff', .8, 'opacity=".7"')
+  + rect(9, 56, 7, 4, 1, '#151c1e') + rect(48, 56, 7, 4, 1, '#151c1e') + rect(3, 21, 58, 37, 6, '#07473f') + rect(3, 20, 58, 36, 6, TEAL) + line('M9 21.300h46', '#fff', 1.2, 'opacity=".65"')
+  + disc(20, 38.500, 14.5, STEEL) + disc(20, 38.500, 13, '#141b1d') + disc(20, 38.500, 13, 'url(#mesh)') + line('M10 33q3-6 9-7', '#fff', 1, 'opacity=".4"')
+  + rect(37, 24.5, 21, 12, 2, BRASS) + rect(38, 25.5, 19, 10, 1.3, '#1d2628') + part('on', rect(38, 25.5, 19, 10, 1.3, 'url(#lit)'))
+  + line('M40.500 28v2.500M43.500 28v1.500M46.500 28v2.500M49.500 28v1.500M52.500 28v2.500M55 28v1.500', '#6b4a16', .7) + part('needle', rect(43, 26.5, 1, 8, .5, '#c0392b')) + shape('M38 25.500h12l-6 10h-6Z', '#fff', 'opacity=".18"')
+  + [42.5, 53].map(x => disc(x, 46.5, 5, '#063a34') + disc(x, 46, 4.6, BRASS) + disc(x, 46, 3, STEEL) + line(`M${x} 43.500v2`, '#20292b', .9)).join(''));
 
-// The same number always gives the same character, so people can be told apart at a glance.
-const COATS = [['#2fc2ae', '#0a5a51'], ['#ffb84d', '#b9621a'], ['#ff8f73', '#a8432b'], ['#8fa3ff', '#4354b8'], ['#a5d160', '#54801c'], ['#e08bd0', '#8f3d80']];
-const HATS = [
-  (a, b) => solid('M14 21C14 9 22 5 32 5s18 4 18 16q-18-6-36 0Z', a, b),
-  (a, b) => solid('M20 16V8q0-3 3-3h18q3 0 3 3v8Z', a, b) + solid(box(13, 14, 38, 7, 3), a, b),
-  (a, b) => [18, 27, 37, 46].map((x, i) => solid(disc(x, i % 3 ? 10 : 15, 7), a, b)).join(''),
-  (a, b) => solid('M32 3q9 5 5 14H27Q23 8 32 3Z', a, b)
-];
-const EYES = [
-  '<circle cx="24" cy="34" r="3.500"/><circle cx="40" cy="34" r="3.500"/>',
-  line('M20 35q4-6 8 0M36 35q4-6 8 0', INK, 3.5),
-  line(disc(24, 34, 6) + disc(40, 34, 6) + 'M30 34h4', INK, 3) + '<circle cx="24" cy="34" r="2"/><circle cx="40" cy="34" r="2"/>'
-];
-function face(number) {
+// Each person gets a leather tag stamped with the last two digits; the same number always gets the same leather.
+const LEATHERS = ['#7a4526', '#0f5f56', '#8c2f22', '#2b3f63', '#a8752a', '#3f4a2a'];
+function tag(number) {
   let seed = 7;
   for (const c of number) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
-  const coat = seed % COATS.length, hat = COATS[(coat + 1 + (seed >>> 5) % (COATS.length - 1)) % COATS.length];
-  return svg('face', solid(box(9, 13, 46, 42, 19), ...COATS[coat]) + HATS[(seed >>> 9) % HATS.length](...hat)
-    + `<g fill="${INK}">${EYES[(seed >>> 13) % EYES.length]}</g>` + line('M27 44q5 4 10 0', INK, 3.5));
+  const outline = 'M20 4h24l11 12v39a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5V16Z';
+  return svg('tag', shape(outline, LEATHERS[seed % 101 % LEATHERS.length]) + shape(outline, 'url(#sheen)') + line('M21.500 7.500h21L51.500 17.500v37q0 2-2 2h-35q-2 0-2-2v-37Z', '#fff', .9, 'stroke-dasharray="2.500 2" opacity=".55"')
+    + disc(32, 14, 4.5, BRASS) + disc(32, 14, 2.3, '#10181a') + `<text x="32" y="47" text-anchor="middle" font-size="23" font-style="normal" font-weight="700" fill="#fff" fill-opacity=".92" font-family="ui-monospace,monospace">${number.slice(-2).replace(/\D/g, '')}</text>`);
 }
 
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', el.dataset.icon === 'anditu' ? anditu() : icon(el.dataset.icon)));
