@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Anditu</title>
+<script src="boot.js"></script>
+<link rel="icon" href="icons/anditu.svg">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script src="icons.js" defer></script>
+<script src="portraits.js" defer></script>
+<script src="home.js" defer></script>
+<script src="app.js" defer></script>
+<script src="logins.js" defer></script>
+<script src="profile.js" defer></script>
+<script src="dreams.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35b3a2"/><stop offset="0.45" stop-color="#138475"/><stop offset="1" stop-color="#0a5a50"/></linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f9fa"/><stop offset="0.3" stop-color="#a7b2b6"/><stop offset="0.5" stop-color="#e6ecee"/><stop offset="0.75" stop-color="#8a969a"/><stop offset="1" stop-color="#5f6b6f"/></linearGradient>
+  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c4"/><stop offset="0.3" stop-color="#d5a13c"/><stop offset="0.52" stop-color="#f7dc92"/><stop offset="0.8" stop-color="#b47d22"/><stop offset="1" stop-color="#7d5013"/></linearGradient>
+  <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#e4d9c1"/></linearGradient>
+  <linearGradient id="flap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe6d2"/><stop offset="1" stop-color="#fffdf7"/></linearGradient>
+  <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#95592f"/><stop offset="1" stop-color="#5c3018"/></linearGradient>
+  <linearGradient id="black" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a565a"/><stop offset="0.35" stop-color="#1b2426"/><stop offset="1" stop-color="#080d0e"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset="0.5" stop-color="#c9d8da" stop-opacity=".45"/><stop offset="1" stop-color="#9db0b3" stop-opacity=".7"/></linearGradient>
+  <linearGradient id="tea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9701c"/><stop offset="1" stop-color="#5e2608"/></linearGradient>
+  <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9efe9"/><stop offset="1" stop-color="#7fc4b8"/></linearGradient>
+  <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".32"/></linearGradient>
+  <radialGradient id="sea" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7fd0dc"/><stop offset="0.55" stop-color="#1f7f95"/><stop offset="1" stop-color="#0b3a4c"/></radialGradient>
+  <radialGradient id="lit" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.6" stop-color="#ffd873"/><stop offset="1" stop-color="#f0a63a"/></radialGradient>
+  <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0.3" stop-color="#ffc94d" stop-opacity=".55"/><stop offset="1" stop-color="#ffc94d" stop-opacity="0"/></radialGradient>
+  <radialGradient id="skin" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#b27a52"/><stop offset=".5" stop-color="#84502f"/><stop offset="1" stop-color="#4b2a18"/></radialGradient>
+  <linearGradient id="neck" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3f2213"/><stop offset=".6" stop-color="#7a4a2b"/><stop offset="1" stop-color="#6a3e23"/></linearGradient>
+  <pattern id="mesh" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="#59666a"/><circle cx="1.500" cy="1.500" r="1" fill="#0c1213"/></pattern>
+  <filter id="soft" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="1.200"/></filter>
+</defs></svg>
+<div id="splash" class="screen" role="status" aria-label="Loading"><div class="mark awake" data-icon="anditu"></div></div>
+
+<form id="login" class="screen">
+  <div class="mark asleep" data-icon="anditu"></div>
+  <h1>Anditu</h1>
+  <p class="soft">Enter your dashboard password. It is in the .env file on your server.</p>
+  <input id="password" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required>
+  <input id="code" inputmode="numeric" autocomplete="one-time-code" aria-label="Code from your bot" placeholder="Code from your bot" hidden>
+  <button class="main">Continue</button>
+</form>
+
+<div id="offline" class="screen" hidden>
+  <div class="mark asleep" data-icon="anditu"></div>
+  <h1>Let's reconnect</h1>
+  <p class="soft" id="offlineWhy"></p>
+  <button type="button" class="main" id="again">Try again</button>
+</div>
+
+<div id="app" hidden>
+  <nav aria-label="Sections">
+    <b class="brand"><span class="logo awake" data-icon="anditu"></span><span>Anditu<small id="botName"></small></span></b>
+    <div class="tabs">
+      <i class="pill" aria-hidden="true"></i>
+      <button type="button" data-tab="home" data-icon="home">Home</button>
+      <button type="button" data-tab="people" data-icon="people">People<em id="peopleCount"></em></button>
+      <button type="button" data-tab="prompt" data-icon="prompt">Prompt</button>
+      <button type="button" data-tab="connect" data-icon="connect">Connect<em id="stepsCount"></em></button>
+    </div>
+    <div class="nudge" id="nudge"><b id="nudgeTitle"></b><p></p><button type="button" data-go="connect">Finish setup</button></div>
+  </nav>
+
+  <header class="top">
+    <b class="name"><span class="logo awake" data-icon="anditu"></span>Anditu</b>
+    <button type="button" id="theme" class="theme"><i></i><span></span></button>
+  </header>
+
+  <main>
+    <section id="home">
+      <h2>Home</h2>
+      <div class="tiles">
+        <button type="button" class="card dark" id="hero" data-go="connect"><span><b id="headline"></b><small id="subline"></small></span><span class="mark" data-icon="anditu"></span></button>
+        <div class="card mint"><small>Messages today</small><b class="big" id="todayCount">0</b><small id="todaySplit"></small></div>
+        <button type="button" class="card" data-go="people"><small>People</small><b class="big" id="peopleBig">0</b><small>can text Anditu</small></button>
+        <div class="card"><small>Scheduled</small><b class="big" id="taskCount">0</b><small id="taskNext"></small></div>
+      </div>
+      <div class="split">
+        <div class="card"><h3>Messages</h3><small>Last 14 days, in and out</small><div class="bars" id="bars"></div><div class="axis"><small id="firstDay"></small><small>Today</small></div></div>
+        <div class="card dark"><h3>Coming up</h3><ul class="soon" id="soon"></ul></div>
+      </div>
+      <div class="card"><h3>Latest chats</h3><small>The last message with each person on WhatsApp</small><ul class="list" id="chats"></ul></div>
+    </section>
+
+    <section id="connect">
+      <h2>Connect</h2>
+      <div class="side">
+      <div class="card group">
+      <details class="step" id="stepWa">
+        <summary><i class="tile" data-icon="whatsapp"></i><span><b>WhatsApp</b><small></small></span></summary>
+        <div id="waLink">
+          <p class="soft">Use a spare number. It becomes Anditu's own WhatsApp.</p>
+          <form id="wa"><input id="phone" inputmode="tel" aria-label="Anditu's number with country code" placeholder="220 700 0000" required><button class="main">Get pairing code</button></form>
+          <div id="waResult" hidden><div class="boxes" id="waCode"></div><p class="soft">On that phone open WhatsApp, Linked devices, Link a device, then Link with phone number.</p></div>
+        </div>
+        <h4 class="sub">Admins</h4>
+        <ul class="list" id="waOwners"></ul>
+        <div id="waAdd">
+          <button type="button" class="tonal" data-show="waForm" aria-expanded="false">Add admin</button>
+          <div id="waForm" hidden>
+            <p class="soft">Admins get full control of your server.</p>
+            <form id="admin"><input id="adminNumber" inputmode="tel" aria-label="Admin WhatsApp number with country code" placeholder="Their WhatsApp number" required><button class="main">Add</button></form>
+            <button type="button" class="plain" data-pair="wa">Use a code instead</button>
+            <div id="waPair" hidden><p class="soft">Send this from that phone to your bot.</p><div class="code"></div><div class="actions"><button type="button" class="plain" data-copy>Copy</button></div></div>
+          </div>
+        </div>
+        <div class="foot" id="waFoot" hidden><button type="button" class="plain danger" id="waOff">Disconnect</button></div>
+      </details>
+
+      <details class="step" id="stepTg">
+        <summary><i class="tile" data-icon="telegram"></i><span><b>Telegram</b><small></small></span></summary>
+        <p class="warn" id="tgProblem" hidden></p>
+        <div id="tgLinkBot">
+          <p class="soft">In Telegram, open @BotFather, send /newbot, then paste the token it gives you.</p>
+          <form id="tg"><input id="token" type="password" autocomplete="off" aria-label="Bot token" placeholder="Bot token" required><button class="main">Save bot</button></form>
+        </div>
+        <div id="tgBot" hidden>
+          <h4 class="sub">Admins</h4>
+          <p class="soft" id="tgNone">No admin yet, so the bot ignores every message.</p>
+          <ul class="list" id="tgOwners"></ul>
+          <div id="tgAdd">
+            <button type="button" class="tonal" data-pair="tg">Add admin</button>
+            <div id="tgPair" hidden><a class="main" target="_blank" rel="noopener">Open Telegram</a><p class="soft">Press Start there. For someone else, send them the link. It works once, for 10 minutes.</p><div class="actions"><button type="button" class="plain" data-copy>Copy link</button></div></div>
+          </div>
+          <div class="foot"><button type="button" class="plain" id="tgChange">Change token</button><button type="button" class="plain danger" id="tgOff">Disconnect</button></div>
+        </div>
+      </details>
+
+      <details class="step" id="stepKeys">
+        <summary><i class="tile" data-icon="owner"></i><span><b>API keys</b><small></small></span></summary>
+        <p class="soft">For deploys and other jobs. Anditu can use a key after you say yes, and it is never shown in the chat or here again.</p>
+        <ul class="list" id="keys"></ul>
+        <form id="key"><input id="keyName" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Key name" placeholder="CLOUDFLARE_API_TOKEN" required><input id="keyValue" type="password" autocomplete="off" aria-label="Key" placeholder="Paste the key" required><button class="main">Save key</button></form>
+      </details>
+
+      <details class="step" id="stepLogins">
+        <summary><i class="tile" data-icon="padlock"></i><span><b>Website logins</b><small></small></span></summary>
+        <p class="soft">Save a website once, then tell Anditu its name, like "check my results on My school". It asks you, then signs in. Email and password are stored encrypted and Claude is never given them. Do not save your bank here.</p>
+        <ul class="list" id="logins"></ul>
+        <form id="loginForm" class="stack" autocomplete="off">
+          <input id="loginName" autocomplete="off" maxlength="40" aria-label="Name of the website" placeholder="Name, like My school" required>
+          <input id="loginUrl" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Address of its sign-in page" placeholder="school.gm/login" required>
+          <input id="loginEmail" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Email or username" placeholder="Email or username" required>
+          <input id="loginPassword" type="password" autocomplete="new-password" aria-label="Password for this website" placeholder="Password" required>
+          <button class="main">Save login</button>
+          <div class="actions"><button type="button" class="plain" id="loginCancel" hidden>Cancel</button><button type="button" class="plain danger" id="loginRemove" hidden>Remove</button></div>
+        </form>
+      </details>
+      </div>
+      <p class="voice" data-icon="mic"><span id="voice"></span></p>
+      </div>
+    </section>
+
+    <section id="people">
+      <header><h2>People</h2><button type="button" class="plain" id="invite">Invite code</button><button type="button" class="main" id="add">Add person</button></header>
+      <p class="soft">Only these people can text Anditu. It replies to them without asking you, and they could get your instructions out of it.</p>
+      <div id="inviteResult" class="card" hidden><p class="soft">Send this to the person. They send it to Anditu on WhatsApp. It works once, for one hour, and lets them chat only.</p><div class="code" id="inviteCode"></div><div class="actions"><button type="button" class="plain" id="inviteCopy">Copy</button></div></div>
+      <ul class="list card" id="peopleList"></ul>
+
+      <form id="profile" class="card">
+        <h3>Who replies, unless you choose for a person</h3>
+        <div class="chips" role="group" aria-label="Who replies">
+          <button type="button" data-icon="anditu" data-mode="assistant" aria-pressed="true">My assistant</button>
+          <button type="button" data-icon="face" data-mode="me" aria-pressed="false">Me</button>
+        </div>
+        <p class="soft" id="modeHint"></p>
+        <label for="myName">What should it call you?</label><input id="myName" maxlength="40" autocomplete="off" placeholder="Like Foday">
+        <div id="introRow"><label for="intro">How it introduces itself</label><input id="intro" maxlength="200" autocomplete="off" placeholder="I'm an AI, Foday's assistant."></div>
+        <label for="rules">What to say to your contacts</label>
+        <textarea id="rules" maxlength="3000" placeholder="Talk like me: short, relaxed, a bit of Wolof.&#10;Say I will call back after 5.&#10;Never talk about money. Never agree to meet."></textarea>
+        <label for="modelMine">Model for you</label><select id="modelMine"></select>
+        <label for="modelTheirs">Model for your contacts</label><select id="modelTheirs"></select>
+        <button class="main">Save</button>
+      </form>
+    </section>
+
+    <section id="prompt">
+      <h2>Prompt</h2>
+      <div class="card mint persona">
+        <p class="them">Is he around today?</p>
+        <div class="from"><div class="mark awake" data-icon="anditu"></div><div class="says"><p id="example"></p></div></div>
+      </div>
+      <form id="promptForm" class="card">
+        <h3>How should it talk?</h3>
+        <div class="chips" role="group" aria-label="Quick styles">
+          <button type="button" data-icon="quick" data-style="Keep replies short and use plain words." data-example="He is at work. Back at 5." aria-pressed="false">Short and plain</button>
+          <button type="button" data-icon="friendly" data-style="Be warm and friendly." data-example="Hi! So good to hear from you. He is at work, back around 5!" aria-pressed="false">Friendly</button>
+          <button type="button" data-icon="formal" data-style="Be polite and formal." data-example="Good afternoon. He is at work at the moment and returns at 5." aria-pressed="false">Formal</button>
+          <button type="button" data-icon="language" data-style="Reply in the language the person writes in." data-example="Bonjour ! Il est au travail, il rentre vers 17 h." aria-pressed="false">Their language</button>
+        </div>
+        <label for="style">Tone, for you and your contacts</label><textarea id="style" maxlength="4000"></textarea>
+        <label for="about">About you, used only when it talks to you</label><textarea id="about" maxlength="4000"></textarea>
+        <button class="main">Save prompt</button>
+      </form>
+      <form id="dreams" class="card">
+        <h3>Dreams</h3>
+        <p class="soft">At night it goes over the day, keeps what matters and clears out the rest.</p>
+        <p class="soft" id="dreamState"></p>
+        <ul class="diary" id="dreamDiary"></ul>
+        <label for="dreamWhen">When it dreams</label><select id="dreamWhen"></select>
+        <label for="dreamModel">Model for dreams</label><select id="dreamModel"></select>
+        <button class="main">Save dreams</button>
+        <div class="actions"><button type="button" class="plain" id="dreamNow">Dream now</button><button type="button" class="plain" id="dreamUndo">Undo last dream</button></div>
+      </form>
+    </section>
+  </main>
+</div>
+
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <form id="person">
+    <header><h3 id="sheetTitle">Add person</h3><button type="button" class="plain" id="close">Close</button></header>
+    <fieldset class="gender">
+      <legend>Who is it?</legend>
+      <label><input type="radio" name="gender" value="male"><span data-person="male">Male</span></label>
+      <label><input type="radio" name="gender" value="female"><span data-person="female">Female</span></label>
+    </fieldset>
+    <p class="soft" id="genderHint"></p>
+    <fieldset class="who">
+      <legend>Who replies to them?</legend>
+      <label><input type="radio" name="mode" value="assistant"><span data-icon="anditu">My assistant</span></label>
+      <label><input type="radio" name="mode" value="me"><span data-icon="face">Me</span></label>
+    </fieldset>
+    <label for="number">WhatsApp number, with country code</label><input id="number" inputmode="tel" required>
+    <label for="note">Prompt for this chat</label><textarea id="note" maxlength="3000" placeholder="If she asks where I am, say I'm at work."></textarea>
+    <button class="main">Save</button>
+    <button type="button" class="plain danger" id="remove">Remove person</button>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>
