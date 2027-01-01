@@ -112,7 +112,12 @@ main() {
   camoufox || echo "Camoufox did not install. Run this again to retry."
 
   echo "Voice notes (Whisper)"
-  voice || echo "Whisper did not install, so voice notes are not heard. Run this again to retry."
+  if voice; then
+    . "$DIR/scripts/tinyasr/install.sh"
+    tinyasr || echo "TinyASR did not install, so Whisper hears every note. Run this again to retry."
+  else
+    echo "Whisper did not install, so voice notes are not heard. Run this again to retry."
+  fi
 
   echo "4/5 WhatsApp bridge"
   sudo docker compose up -d

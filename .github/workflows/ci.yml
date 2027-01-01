@@ -33,3 +33,36 @@ jobs:
         run: |
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "Latest build" --notes "Built from main after the tests pass."
           gh release upload latest target/anditu.jar --clobber
+
+  tinyasr:
+    name: TinyASR library
+    needs: jvm # the release exists by then
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: dkaraush/tinyasr
+          ref: caecfc07cc1ebc5cc13337642ae7641c56455a6d
+          path: engine
+      - run: |
+          cd engine
+          cargo rustc --release --features c-api --lib --crate-type cdylib
+          cp target/release/libtinyasr.so "../libtinyasr-$(uname -m).so"
+      - name: Try it on a spoken sentence
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir try && cp "libtinyasr-$(uname -m).so" try/libtinyasr.so
+          for m in en-es-it-pt.tzf fr-de.tzf silero_vad.onnx tinylid.bin; do gzip -dc "engine/models/$m.gz" > "try/$m"; done
+          curl -fsSLo note.flac https://raw.githubusercontent.com/SYSTRAN/faster-whisper/v1.2.1/tests/data/jfk.flac
+          python3 scripts/tinyasr/hear.py try note.flac | tee heard.txt
+          grep -qi country heard.txt
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload latest "libtinyasr-$(uname -m).so" --clobber

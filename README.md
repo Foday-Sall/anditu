@@ -184,7 +184,7 @@ flowchart LR
 <details>
 <summary><b>Voice notes</b></summary>
 
-The installer sets up [Whisper](https://github.com/SYSTRAN/faster-whisper), a free model that turns your voice notes into text on your own server: no key, and the recording stays there. It is good at English and French, and does not know Wolof, Mandinka or Fula. To use another program, set `ANDITU_TRANSCRIBE` in `.env`.
+The installer sets up two free programs that turn your voice notes into text on your own server: no key, and the recording stays there. [TinyASR](https://github.com/dkaraush/tinyasr) hears English and French with little memory, and [Whisper](https://github.com/SYSTRAN/faster-whisper) takes over when it cannot. They are good at English and French, and do not know Wolof, Mandinka or Fula. To use another program, set `ANDITU_TRANSCRIBE` in `.env`.
 
 </details>
 
